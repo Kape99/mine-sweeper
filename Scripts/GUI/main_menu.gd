@@ -43,6 +43,7 @@ func _ready() -> void:
 		return
 	GlobalState.theme_changed.connect(_apply_theme_colors)
 	_sync_from_global_state()
+	_update_account_button()
 	_connect_signals()
 	_https.timeout = DAILY_TIME_TIMEOUT
 	_update_daily_date_label()
@@ -215,8 +216,22 @@ func _on_leaderboard() -> void:
 	pass
 
 
+func _process(_delta: float) -> void:
+	_update_account_button()
+
+
+func _update_account_button() -> void:
+	if not is_instance_valid(_account_button):
+		return
+	var signed_in := Talo.current_alias != null and Talo.current_alias.service == "talo"
+	_account_button.visible = true
+	_account_button.text = "👤 %s" % Talo.current_alias.identifier if signed_in else "👤 Account"
+
+
 func _on_account() -> void:
-	pass
+	var container := get_tree().root.find_child("ScreensContainer", true, false) as Control
+	if container:
+		container.add_child(load("res://Scenes/Menu/AccountScreen.tscn").instantiate())
 
 
 func _on_settings() -> void:

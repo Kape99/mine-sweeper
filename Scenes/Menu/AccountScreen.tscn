@@ -1,0 +1,95 @@
+[gd_scene format=3 uid="uid://lljeeixll62p"]
+
+[ext_resource type="Script" uid="uid://csghkawdr531b" path="res://Scripts/GUI/account_screen.gd" id="1"]
+
+[node name="AccountScreen" type="Control" unique_id=850022934]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1")
+
+[node name="Background" type="ColorRect" parent="." unique_id=1675036088]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.65)
+
+[node name="CenterContainer" type="CenterContainer" parent="." unique_id=1834399063]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="CenterContainer" unique_id=2009736700]
+custom_minimum_size = Vector2(320, 0)
+layout_mode = 2
+
+[node name="Margin" type="MarginContainer" parent="CenterContainer/Panel" unique_id=545462802]
+layout_mode = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 24
+
+[node name="VBox" type="VBoxContainer" parent="CenterContainer/Panel/Margin" unique_id=1233412445]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="CenterContainer/Panel/Margin/VBox" unique_id=1132101317]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "Log in"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="HSeparator" type="HSeparator" parent="CenterContainer/Panel/Margin/VBox" unique_id=64127468]
+layout_mode = 2
+
+[node name="Identifier" type="LineEdit" parent="CenterContainer/Panel/Margin/VBox" unique_id=1798895065]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+placeholder_text = "Username"
+max_length = 40
+
+[node name="Password" type="LineEdit" parent="CenterContainer/Panel/Margin/VBox" unique_id=694797822]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+placeholder_text = "Password"
+max_length = 128
+secret = true
+
+[node name="Message" type="Label" parent="CenterContainer/Panel/Margin/VBox" unique_id=1505773788]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="SubmitButton" type="Button" parent="CenterContainer/Panel/Margin/VBox" unique_id=85702017]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+text = "Log in"
+
+[node name="SwitchButton" type="Button" parent="CenterContainer/Panel/Margin/VBox" unique_id=995181901]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+text = "Create an account"
+
+[node name="BackButton" type="Button" parent="CenterContainer/Panel/Margin/VBox" unique_id=485065948]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+text = "← Back"
