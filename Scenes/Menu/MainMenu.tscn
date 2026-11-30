@@ -137,7 +137,7 @@ layout_mode = 2
 [node name="BoardTypeSegmented" parent="CenterContainer/Panel/SettingsCard/SettingsVBox" unique_id=957667200 instance=ExtResource("2_segbtn")]
 custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
-segments = PackedStringArray("Triangle", "Square", "Hexagon")
+segments = PackedStringArray("Hexagon", "Square", "Triangle")
 theme_override_constants/separation = 0
 selected_index = 1
 

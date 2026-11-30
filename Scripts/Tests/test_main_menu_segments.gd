@@ -7,8 +7,23 @@ func run() -> void:
 	var menu: MainMenu = preload("res://Scenes/Menu/MainMenu.tscn").instantiate()
 	add_child(menu)
 
+	var original_board: int = GlobalState.selected_board
 	var board_seg: SegmentedButton = menu.get_node("CenterContainer/Panel/SettingsCard/SettingsVBox/BoardTypeSegmented")
 	assert_eq(board_seg._buttons.size(), 3, "board type has three segments")
+	assert_eq(board_seg._buttons[0].text, "Hexagon", "Hexagon is first in the visual order")
+	assert_eq(board_seg._buttons[1].text, "Square", "Square is second in the visual order")
+	assert_eq(board_seg._buttons[2].text, "Triangle", "Triangle is third in the visual order")
+
+	# The visual order must not change canonical indices used by saved settings
+	# and board selection: Triangle=0, Square=1, Hexagon=2.
+	menu._on_board_type_selected(0)
+	assert_eq(GlobalState.selected_board, 2, "Selecting first visual item still selects canonical Hexagon index")
+	menu._sync_segmented_widgets()
+	assert_eq(board_seg.selected_index, 0, "Canonical Hexagon selection maps back to first visual item")
+	menu._on_board_type_selected(2)
+	assert_eq(GlobalState.selected_board, 0, "Selecting last visual item preserves canonical Triangle index")
+	GlobalState.selected_board = original_board
+	menu._sync_segmented_widgets()
 	assert_true(board_seg._buttons.size() > board_seg.selected_index, "selected index is valid")
 
 	var selected_btn: Button = board_seg._buttons[board_seg.selected_index]
