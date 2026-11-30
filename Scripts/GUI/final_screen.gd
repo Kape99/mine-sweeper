@@ -3,7 +3,7 @@ extends Control
 @onready var _final_title: Label = $BlurPanel/CenterContainer/VBoxContainer/MainTitle
 @onready var _final_recap: Label = $BlurPanel/CenterContainer/VBoxContainer/RecapLabel
 @onready var _leaderboard_box: BoxContainer = $BlurPanel/CenterContainer/VBoxContainer/LeaderBoard
-@onready var _player_edit: LineEdit =$BlurPanel/CenterContainer/VBoxContainer/LeaderBoard/Username
+@onready var _score_status: Label = $BlurPanel/CenterContainer/VBoxContainer/LeaderBoard/ScoreStatus
 @onready var _score_button: Button = $BlurPanel/CenterContainer/VBoxContainer/LeaderBoard/ScoreButton
 @onready var _leaderboard_scroll: ScrollContainer = $BlurPanel/CenterContainer/VBoxContainer/ScrollContainer
 @onready var _leaderboard: VBoxContainer = $BlurPanel/CenterContainer/VBoxContainer/ScrollContainer/Leaderboard
@@ -16,16 +16,16 @@ signal reset
 ## Emitted when the player presses Continue after losing a daily challenge.
 signal continue_requested
 
-const TALO_SERVICE : String = "username"
 const TALO_LEADERBOARD : String = "daily"
 var time = 0;
 
 func _ready() -> void:
 	%BackToMenu.pressed.connect(_reset)
 	%Continue.pressed.connect(continue_requested.emit)
+	_score_status.text = "Account required to submit"
+	_score_button.text = "Submit score"
 	_score_button.pressed.connect(_submit_score)
-	_player_edit.text_submitted.connect(func(_name: String) -> void: _submit_score())
-	WebTextInput.attach(_player_edit, "Your name")
+	Talo.players.identified.connect(_on_player_identified)
 	$BlurPanel.gui_input.connect(_on_panel_gui_input)
 
 ## Wheel and pan-gesture events pass through MOUSE_FILTER_STOP controls
@@ -51,15 +51,40 @@ func game_finished(is_win: bool, _time: int, _mines: int, _defused: int, is_dail
 	else:
 		_final_recap.text = "%d of %d mines found in %s" % [_defused, _mines, time_text]
 	if is_daily:
+		var signed_in := Talo.current_alias != null and Talo.current_alias.service == "talo"
+		_score_button.text = "Retry score" if signed_in else "Sign in to submit"
+		_score_status.text = "Signed in as %s" % Talo.current_alias.identifier if signed_in else "Account required to submit"
 		_refresh_leaderboard()
+		if is_win and signed_in:
+			_score_status.text = "Signed in as %s · submitting score…" % Talo.current_alias.identifier
+			call_deferred("_submit_score")
 
 func _reset() -> void:
 	reset.emit()
 
+var _score_submission_pending := false
+
+
 func _submit_score() -> void:
-	await Talo.players.identify(TALO_SERVICE, _player_edit.text)
-	await Talo.leaderboards.add_entry(TALO_LEADERBOARD, time)
+	if Talo.current_alias == null or Talo.current_alias.service != "talo":
+		_score_submission_pending = true
+		var container := get_tree().root.find_child("ScreensContainer", true, false) as Control
+		if container:
+			container.add_child(load("res://Scenes/Menu/AccountScreen.tscn").instantiate())
+		return
+	_score_submission_pending = false
+	_score_button.disabled = true
+	var result = await Talo.leaderboards.add_entry(TALO_LEADERBOARD, time)
+	_score_button.disabled = false
+	_score_button.text = "Score submitted" if result.success else "Retry score"
+	_score_status.text = "Score submitted" if result.success else "Score submission failed. Tap to retry."
 	_refresh_leaderboard()
+
+
+func _on_player_identified(alias: TaloPlayerAlias) -> void:
+	if _score_submission_pending and alias.service == "talo":
+		await get_tree().process_frame
+		await _submit_score()
 
 func _refresh_leaderboard() -> void:
 	# Drop the previous game's rows (and the scene's placeholder row) first.
