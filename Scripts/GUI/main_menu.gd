@@ -7,7 +7,11 @@ signal wrap_mode_changed(wrap: bool)
 
 const SegmentedButton = preload("res://Scripts/GUI/Widgets/segmented_button.gd")
 
+## Canonical board indices stay Triangle=0, Square=1, Hexagon=2 because they
+## are persisted in settings and select entries in Base._board_scenes.
 const BOARD_TYPE_NAMES: PackedStringArray = ["Triangle", "Square", "Hexagon"]
+## Display order in the menu only: Hexagon, Square, Triangle.
+const BOARD_TYPE_ORDER: PackedInt32Array = [2, 1, 0]
 const BOARD_MODE_NAMES: PackedStringArray = ["Solid", "Wrap"]
 const DIFFICULTY_CHIPS: PackedStringArray = ["Easy", "Medium", "Hard"]
 
@@ -85,7 +89,8 @@ func _sync_from_global_state() -> void:
 
 
 func _sync_segmented_widgets() -> void:
-	_board_type_segmented.set_selected(GlobalState.selected_board)
+	var board_display_index: int = BOARD_TYPE_ORDER.find(GlobalState.selected_board)
+	_board_type_segmented.set_selected(board_display_index if board_display_index >= 0 else 0)
 	var diff: String = GlobalState.get_difficulty()
 	var diff_index: int = DIFFICULTY_CHIPS.find(diff)
 	if diff_index < 0:
@@ -96,7 +101,9 @@ func _sync_segmented_widgets() -> void:
 	_edges_segmented.set_selected(edge_index)
 
 func _on_board_type_selected(index: int) -> void:
-	GlobalState.selected_board = index
+	if index < 0 or index >= BOARD_TYPE_ORDER.size():
+		return
+	GlobalState.selected_board = BOARD_TYPE_ORDER[index]
 	Settings.save_menu_state()
 
 
@@ -213,7 +220,21 @@ func _daily_rng_for_date(date: String) -> RandomNumberGenerator:
 
 
 func _on_leaderboard() -> void:
-	pass
+	var container := get_tree().root.find_child("ScreensContainer", true, false) as Control
+	if container:
+		container.add_child(load("res://Scenes/Menu/LeaderboardScreen.tscn").instantiate())
+
+
+func _process(_delta: float) -> void:
+	_update_account_button()
+
+
+func _update_account_button() -> void:
+	if not is_instance_valid(_account_button):
+		return
+	var signed_in := Talo.current_alias != null and Talo.current_alias.service == "talo"
+	_account_button.visible = true
+	_account_button.text = "👤 %s" % Talo.current_alias.identifier if signed_in else "👤 Account"
 
 
 func _process(_delta: float) -> void:
