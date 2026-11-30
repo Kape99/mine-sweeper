@@ -27,8 +27,38 @@ env:
   APK_NAME: MineSweeper
 
 jobs:
+  # Mandatory test gate: see pages.yml for rationale (binary only, no secrets).
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot
+        id: godot-bin-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-bin-${{ env.GODOT_VERSION }}
+
+      - name: Download Godot
+        if: steps.godot-bin-cache.outputs.cache-hit != 'true'
+        run: |
+          base="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable"
+          mkdir -p ~/godot
+          wget -q "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip" -O "$RUNNER_TEMP/godot.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d ~/godot
+          mv ~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 ~/godot/godot
+          chmod +x ~/godot/godot
+
+      - name: Add Godot to PATH
+        run: echo "$HOME/godot" >> "$GITHUB_PATH"
+
+      - name: Run test suite
+        run: ./Scripts/Tests/run_tests.sh
+
   build-apk:
     runs-on: ubuntu-latest
+    needs: test
     steps:
       - name: Checkout
         uses: actions/checkout@v4

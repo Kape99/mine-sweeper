@@ -5,6 +5,13 @@
 [ext_resource type="Texture2D" uid="uid://cqghprgxdo207" path="res://Asset/Icons/mine.svg" id="3_jh2k8"]
 [ext_resource type="Texture2D" uid="uid://c8b8ytvm6tvf6" path="res://Asset/Icons/flower_button.svg" id="3_n6ckf"]
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_defuse_circle"]
+bg_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 40
+corner_radius_top_right = 40
+corner_radius_bottom_right = 40
+corner_radius_bottom_left = 40
+
 [node name="BoardGUI" type="Control" unique_id=987156367]
 layout_mode = 3
 anchors_preset = 15
@@ -14,6 +21,22 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1_vdnex")
+
+[node name="DefuseButtonBackground" type="Panel" parent="." unique_id=273812451]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -40.0
+offset_top = -100.0
+offset_right = 40.0
+offset_bottom = -20.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_defuse_circle")
 
 [node name="DefuseButton" type="TextureButton" parent="." unique_id=765677364]
 layout_mode = 1

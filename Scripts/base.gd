@@ -70,6 +70,7 @@ func _ready() -> void:
 
 	_board_gui.pause_requested.connect(_on_pause_requested)
 	_defuse_button.modulate = GlobalState.scheme.primary
+	$GUI/Screen/BoardGUI/DefuseButtonBackground.modulate = GlobalState.scheme.accent
 	_defuse_button.toggled.connect(_toggle_defuse)
 
 	# Connect to the fresh MainMenu's intent signals.

@@ -55,7 +55,7 @@ func _apply_theme_colors() -> void:
 	var text: Color = GlobalState.scheme.hud_text
 	var inverse: Color = GlobalState.scheme.inverse_text
 
-	_board_type_segmented.active_bg_override = accent
+	_board_type_segmented.active_bg_override = text
 	_board_type_segmented.active_text_override = inverse
 	_difficulty_segmented.active_bg_override = text
 	_difficulty_segmented.active_text_override = inverse
@@ -84,6 +84,7 @@ func _sync_from_global_state() -> void:
 
 
 func _sync_segmented_widgets() -> void:
+	_board_type_segmented.set_selected(GlobalState.selected_board)
 	var diff: String = GlobalState.get_difficulty()
 	var diff_index: int = DIFFICULTY_CHIPS.find(diff)
 	if diff_index < 0:

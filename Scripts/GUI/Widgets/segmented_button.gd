@@ -20,9 +20,15 @@ signal segment_selected(index: int)
 @export var expand: bool = true
 
 ## Optional override for the active segment background. Leave alpha negative to use the scheme accent.
-@export var active_bg_override: Color = Color(0, 0, 0, -1)
+@export var active_bg_override: Color = Color(0, 0, 0, -1):
+	set(value):
+		active_bg_override = value
+		_update_styles()
 ## Optional override for the active segment text color. Leave alpha negative to use the scheme hud_text.
-@export var active_text_override: Color = Color(0, 0, 0, -1)
+@export var active_text_override: Color = Color(0, 0, 0, -1):
+	set(value):
+		active_text_override = value
+		_update_styles()
 
 var _buttons: Array[Button] = []
 
@@ -79,10 +85,19 @@ func _apply_segment_style(btn: Button, active: bool, is_first: bool, is_last: bo
 		style.border_width_right = 2
 		style.border_width_bottom = 2
 		style.border_color = bg.darkened(0.2)
+	var hover: StyleBoxFlat = _tint_style(style, 0.05)
+	var pressed: StyleBoxFlat = _tint_style(style, -0.05)
 	btn.add_theme_stylebox_override("normal", style)
-	btn.add_theme_stylebox_override("hover", _tint_style(style, 0.05))
-	btn.add_theme_stylebox_override("pressed", _tint_style(style, -0.05))
+	btn.add_theme_stylebox_override("hover", hover)
+	btn.add_theme_stylebox_override("pressed", pressed)
+	btn.add_theme_stylebox_override("hover_pressed", hover)
+	btn.add_theme_stylebox_override("disabled", style)
+	btn.add_theme_stylebox_override("focus", style)
 	btn.add_theme_color_override("font_color", fg)
+	btn.add_theme_color_override("font_pressed_color", fg)
+	btn.add_theme_color_override("font_hover_color", fg)
+	btn.add_theme_color_override("font_hover_pressed_color", fg)
+	btn.add_theme_color_override("font_disabled_color", fg)
 
 
 func _tint_style(style: StyleBoxFlat, amount: float) -> StyleBoxFlat:

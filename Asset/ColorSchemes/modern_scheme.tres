@@ -4,5 +4,16 @@
 
 [resource]
 script = ExtResource("1_script")
-revealed = Color(0.96, 0.96, 0.97, 1)
-number_dark = Color(0.427451, 0.156863, 0.85098, 1)
+background = Color(0.91, 0.933, 0.965, 1)
+unrevealed = Color(0.588, 0.69, 0.827, 1)
+revealed = Color(1, 1, 1, 1)
+flag = Color(0.106, 0.169, 0.29, 1)
+danger = Color(0.882, 0.294, 0.31, 1)
+highlight = Color(1, 0.808, 0.329, 1)
+number_light = Color(0.145, 0.388, 0.922, 1)
+number_dark = Color(0.298, 0.114, 0.584, 1)
+accent = Color(0.863, 0.902, 0.961, 1)
+primary = Color(0.95, 0.6, 0.06, 1)
+surface = Color(1, 1, 1, 1)
+inverse_text = Color(1, 1, 1, 1)
+hud_text = Color(0.106, 0.169, 0.29, 1)
