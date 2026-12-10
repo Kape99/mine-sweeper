@@ -17,10 +17,6 @@ corner_radius_top_right = 10
 corner_radius_bottom_right = 10
 corner_radius_bottom_left = 10
 
-[sub_resource type="StyleBoxLine" id="StyleBoxLine_divider"]
-color = Color(0.886275, 0.909804, 0.941176, 1)
-thickness = 1
-
 [node name="MainMenu" type="Control" unique_id=381426663]
 layout_mode = 3
 anchors_preset = 15
@@ -170,7 +166,6 @@ selected_index = 1
 
 [node name="Divider1" type="HSeparator" parent="CenterContainer/Panel/SettingsCard/SettingsVBox" unique_id=2101306347]
 layout_mode = 2
-theme_override_styles/separator = SubResource("StyleBoxLine_divider")
 
 [node name="DifficultySegmented" parent="CenterContainer/Panel/SettingsCard/SettingsVBox" unique_id=1241387941 instance=ExtResource("2_segbtn")]
 custom_minimum_size = Vector2(0, 44)
@@ -188,7 +183,6 @@ vertical_alignment = 1
 
 [node name="Divider2" type="HSeparator" parent="CenterContainer/Panel/SettingsCard/SettingsVBox" unique_id=2101306348]
 layout_mode = 2
-theme_override_styles/separator = SubResource("StyleBoxLine_divider")
 
 [node name="EdgesLabel" type="Label" parent="CenterContainer/Panel/SettingsCard/SettingsVBox" unique_id=547287248]
 layout_mode = 2

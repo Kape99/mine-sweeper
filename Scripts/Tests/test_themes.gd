@@ -60,11 +60,22 @@ func run() -> void:
 	assert_eq(midnight_box.border_width_left, 1, "Unselected theme card uses thin border")
 	settings_menu.free()
 
-	# 4. Live mid-game board recoloring
+	# 4. MainMenu recolors after ScreenManager reparenting + live mid-game board recoloring
 	Settings.save_scheme("modern")
 	var base: Node = load(BASE_SCENE).instantiate()
 	add_child(base)
 	await get_tree().process_frame
+	base._on_settings_pressed()
+	var sm: ScreenManager = base.get_node("ScreenManager")
+	var live_settings: SettingsMenu = sm.get_current_screen()
+	(live_settings._theme_cards["midnight"] as Button).pressed.emit()
+	assert_eq(base._main_menu._background.color, midnight.background,
+		"MainMenu background recolors to Midnight even after ScreenManager reparenting")
+	sm.pop()
+	assert_eq(base._main_menu._background.color, midnight.background,
+		"MainMenu keeps Midnight background when restored from Settings")
+
+	Settings.save_scheme("modern")
 	base._load_game(1, 8, 8, 0.15, true, "THEME1")
 	var board: BaseBoard = base._board
 	var unrevealed: CellBase = null

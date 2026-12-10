@@ -42,13 +42,21 @@ const DAILY_MAX_MINES: float = 0.20
 
 
 
+func _enter_tree() -> void:
+	if Engine.is_editor_hint():
+		return
+	if not GlobalState.theme_changed.is_connected(_apply_theme_colors):
+		GlobalState.theme_changed.connect(_apply_theme_colors)
+	if not Talo.players.identified.is_connected(_on_talo_identity_changed):
+		Talo.players.identified.connect(_on_talo_identity_changed)
+	if not Talo.players.identity_cleared.is_connected(_update_account_button):
+		Talo.players.identity_cleared.connect(_update_account_button)
+
+
 func _ready() -> void:
 	_apply_theme_colors()
 	if Engine.is_editor_hint():
 		return
-	GlobalState.theme_changed.connect(_apply_theme_colors)
-	Talo.players.identified.connect(_on_talo_identity_changed)
-	Talo.players.identity_cleared.connect(_update_account_button)
 	visibility_changed.connect(_on_visibility_changed)
 	_sync_from_global_state()
 	_update_account_button()
@@ -107,7 +115,7 @@ func _connect_signals() -> void:
 
 
 func on_screen_shown() -> void:
-	_sync_from_global_state()
+	_apply_theme_colors()
 	_update_account_button()
 	_update_streak_badge()
 	_update_daily_date_label()
