@@ -28,6 +28,11 @@ func _ready() -> void:
 	Talo.players.identified.connect(_on_player_identified)
 	$BlurPanel.gui_input.connect(_on_panel_gui_input)
 
+
+func _exit_tree() -> void:
+	if Talo.players.identified.is_connected(_on_player_identified):
+		Talo.players.identified.disconnect(_on_player_identified)
+
 ## Wheel and pan-gesture events pass through MOUSE_FILTER_STOP controls
 ## unless one accepts them (that's how nested scroll areas work). The
 ## leaderboard stops accepting them once it reaches its end, so without
@@ -51,7 +56,7 @@ func game_finished(is_win: bool, _time: int, _mines: int, _defused: int, is_dail
 	else:
 		_final_recap.text = "%d of %d mines found in %s" % [_defused, _mines, time_text]
 	if is_daily:
-		var signed_in := Talo.current_alias != null and Talo.current_alias.service == "talo"
+		var signed_in := AccountScreen.is_signed_in()
 		_score_button.text = "Retry score" if signed_in else "Sign in to submit"
 		_score_status.text = "Signed in as %s" % Talo.current_alias.identifier if signed_in else "Account required to submit"
 		_refresh_leaderboard()
@@ -66,10 +71,13 @@ var _score_submission_pending := false
 
 
 func _submit_score() -> void:
-	if Talo.current_alias == null or Talo.current_alias.service != "talo":
+	if not AccountScreen.is_signed_in():
 		_score_submission_pending = true
 		var container := get_tree().root.find_child("ScreensContainer", true, false) as Control
 		if container:
+			for child: Node in container.get_children():
+				if child is AccountScreen:
+					return
 			container.add_child(load("res://Scenes/Menu/AccountScreen.tscn").instantiate())
 		return
 	_score_submission_pending = false

@@ -46,6 +46,9 @@ func _ready() -> void:
 	if Engine.is_editor_hint():
 		return
 	GlobalState.theme_changed.connect(_apply_theme_colors)
+	Talo.players.identified.connect(_on_talo_identity_changed)
+	Talo.players.identity_cleared.connect(_update_account_button)
+	visibility_changed.connect(_on_visibility_changed)
 	_sync_from_global_state()
 	_update_account_button()
 	_connect_signals()
@@ -53,10 +56,18 @@ func _ready() -> void:
 	_update_daily_date_label()
 
 
+func _exit_tree() -> void:
+	if GlobalState.theme_changed.is_connected(_apply_theme_colors):
+		GlobalState.theme_changed.disconnect(_apply_theme_colors)
+	if Talo.players.identified.is_connected(_on_talo_identity_changed):
+		Talo.players.identified.disconnect(_on_talo_identity_changed)
+	if Talo.players.identity_cleared.is_connected(_update_account_button):
+		Talo.players.identity_cleared.disconnect(_update_account_button)
+
+
 func _apply_theme_colors() -> void:
 	_background.color = GlobalState.scheme.background
 
-	var accent: Color = GlobalState.scheme.accent
 	var text: Color = GlobalState.scheme.hud_text
 	var inverse: Color = GlobalState.scheme.inverse_text
 
@@ -119,36 +130,9 @@ func _on_edges_selected(index: int) -> void:
 	Settings.save_menu_state()
 
 
-func _set_chip_active(chip: Button, active: bool) -> void:
-	chip.toggle_mode = true
-	chip.button_pressed = active
-	var accent: Color = GlobalState.scheme.accent
-	var text: Color = GlobalState.scheme.hud_text
-	if active:
-		chip.add_theme_color_override("font_color", text)
-		chip.add_theme_stylebox_override("normal", _chip_stylebox(accent))
-		chip.add_theme_stylebox_override("hover", _chip_stylebox(accent.lightened(0.1)))
-		chip.add_theme_stylebox_override("pressed", _chip_stylebox(accent.darkened(0.1)))
-	else:
-		chip.add_theme_color_override("font_color", text.darkened(0.35))
-		chip.add_theme_stylebox_override("normal", _chip_stylebox(accent.lightened(0.45)))
-		chip.add_theme_stylebox_override("hover", _chip_stylebox(accent.lightened(0.5)))
-		chip.add_theme_stylebox_override("pressed", _chip_stylebox(accent.lightened(0.4)))
-
-
 func _update_difficulty_summary() -> void:
 	var mines: int = max(1, int(round(GlobalState.board_cols * GlobalState.board_rows * GlobalState.bomb_percentage)))
 	_difficulty_summary.text = "%d×%d · %d mines" % [GlobalState.board_cols, GlobalState.board_rows, mines]
-
-
-func _chip_stylebox(color: Color) -> StyleBoxFlat:
-	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = color
-	style.corner_radius_top_left = 8
-	style.corner_radius_top_right = 8
-	style.corner_radius_bottom_right = 8
-	style.corner_radius_bottom_left = 8
-	return style
 
 
 func _on_start() -> void:
@@ -178,8 +162,7 @@ func _on_request_completed(result: int, response_code: int, _headers: PackedStri
 ## own seed (and the next PLAY) are left as the player set them.
 func _start_daily(date: String) -> void:
 	var daily_seed: String = date.strip_edges().to_upper()
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = absi(daily_seed.hash())
+	var rng: RandomNumberGenerator = _daily_rng_for_date(daily_seed)
 	var board_wrap: bool = true
 	var selected_board: int = rng.randi_range(0, BOARD_TYPE_NAMES.size() - 1)
 	var board_rows: int = rng.randi_range(DAILY_MIN_SIZE, DAILY_MAX_SIZE)
@@ -189,7 +172,7 @@ func _start_daily(date: String) -> void:
 
 
 func _update_daily_date_label() -> void:
-	var date: Dictionary = Time.get_datetime_dict_from_system(false)
+	var date: Dictionary = Time.get_datetime_dict_from_system(true)
 	var month_names: PackedStringArray = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 	var weekday_names: PackedStringArray = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 	_daily_label.text = "DAILY CHALLENGE · %s %d %s" % [weekday_names[date.weekday], date.day, month_names[date.month - 1]]
@@ -221,38 +204,41 @@ func _daily_rng_for_date(date: String) -> RandomNumberGenerator:
 
 func _on_leaderboard() -> void:
 	var container := get_tree().root.find_child("ScreensContainer", true, false) as Control
-	if container:
-		container.add_child(load("res://Scenes/Menu/LeaderboardScreen.tscn").instantiate())
+	if not container:
+		return
+	for child: Node in container.get_children():
+		if child is LeaderboardScreen:
+			return
+	container.add_child(load("res://Scenes/Menu/LeaderboardScreen.tscn").instantiate())
 
 
-func _process(_delta: float) -> void:
+func _on_talo_identity_changed(_alias: TaloPlayerAlias) -> void:
 	_update_account_button()
+
+
+func _on_visibility_changed() -> void:
+	if visible:
+		_update_account_button()
 
 
 func _update_account_button() -> void:
 	if not is_instance_valid(_account_button):
 		return
-	var signed_in := Talo.current_alias != null and Talo.current_alias.service == "talo"
+	var signed_in := AccountScreen.is_signed_in()
 	_account_button.visible = true
-	_account_button.text = "👤 %s" % Talo.current_alias.identifier if signed_in else "👤 Account"
-
-
-func _process(_delta: float) -> void:
-	_update_account_button()
-
-
-func _update_account_button() -> void:
-	if not is_instance_valid(_account_button):
-		return
-	var signed_in := Talo.current_alias != null and Talo.current_alias.service == "talo"
-	_account_button.visible = true
-	_account_button.text = "👤 %s" % Talo.current_alias.identifier if signed_in else "👤 Account"
+	_account_button.text = Talo.current_alias.identifier if signed_in else "Account"
 
 
 func _on_account() -> void:
 	var container := get_tree().root.find_child("ScreensContainer", true, false) as Control
-	if container:
-		container.add_child(load("res://Scenes/Menu/AccountScreen.tscn").instantiate())
+	if not container:
+		return
+	for child: Node in container.get_children():
+		if child is AccountScreen:
+			return
+	var screen: AccountScreen = load("res://Scenes/Menu/AccountScreen.tscn").instantiate()
+	screen.tree_exited.connect(_update_account_button)
+	container.add_child(screen)
 
 
 func _on_settings() -> void:

@@ -12,7 +12,7 @@ func _get_nearby_cells(cell: CellBase, distance: int = 1) -> Dictionary:
 			if _wrap_mode:
 				var wcol: int = posmod(col, cols)
 				var wrow: int = posmod(row, rows)
-				if board_state.is_empty():
+				if (wcol == origin.x and wrow == origin.y) or board_state.is_empty():
 					continue
 				result[board_state[wrow][wcol]] = false
 			else:

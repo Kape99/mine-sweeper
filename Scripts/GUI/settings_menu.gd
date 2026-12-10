@@ -13,6 +13,7 @@ extends Control
 
 
 func _ready() -> void:
+	WebTextInput.attach(_seed_edit, "Seed", "off")
 	_sync_from_settings()
 	_connect_signals()
 

@@ -6,7 +6,7 @@ Godot 4.7 mobile minesweeper (GDScript). Engine available locally as `godot` (4.
 
 | Purpose | Command | Typical time |
 |---|---|---|
-| Run all tests before trusting a change (imports first — required for `class_name` resolution) | `./Scripts/Tests/run_tests.sh` (globs `Scenes/Tests/test_*.tscn`, 60 s/suite timeout, non-zero exit on any failure) | ~17 s (16 suites) |
+| Run all tests before trusting a change (imports first — required for `class_name` resolution) | `./Scripts/Tests/run_tests.sh` (globs `Scenes/Tests/test_*.tscn`, 60 s/suite timeout, non-zero exit on any failure) | ~20 s (19 suites) |
 | Run one test suite for focused debugging | `godot --headless --path . Scenes/Tests/test_<name>.tscn` (exit 0 = pass, prints PASS/FAIL per assertion) | < 1 s |
 | Smoke boot the real game (catches autoload/compile errors that only surface at startup) | `godot --headless --path . --quit-after 10` | ~1 s |
 | Rebuild class/import cache | `godot --headless --path . --import` | ~3 s |

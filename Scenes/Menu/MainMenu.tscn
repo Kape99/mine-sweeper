@@ -2,6 +2,9 @@
 
 [ext_resource type="Script" uid="uid://dppekabman6ri" path="res://Scripts/GUI/main_menu.gd" id="1_script"]
 [ext_resource type="PackedScene" uid="uid://40d8vs6qkxb5" path="res://Scenes/Menu/SegmentedButton.tscn" id="2_segbtn"]
+[ext_resource type="Texture2D" uid="uid://6h8ph0l2lwct" path="res://Asset/Icons/account.svg" id="3_account_icon"]
+[ext_resource type="Texture2D" uid="uid://mf0qlbycjyos" path="res://Asset/Icons/settings.svg" id="4_settings_icon"]
+[ext_resource type="Texture2D" uid="uid://bc4vlf3u73oaf" path="res://Asset/Icons/trophy.svg" id="5_trophy_icon"]
 
 [node name="MainMenu" type="Control" unique_id=381426663]
 layout_mode = 3
@@ -38,8 +41,11 @@ visible = false
 custom_minimum_size = Vector2(40, 40)
 layout_mode = 2
 size_flags_horizontal = 0
-theme_override_font_sizes/font_size = 20
-text = "👤"
+theme_override_constants/h_separation = 6
+theme_override_constants/icon_max_width = 18
+theme_override_font_sizes/font_size = 18
+text = "Account"
+icon = ExtResource("3_account_icon")
 
 [node name="TitleLabel" type="Label" parent="TopBar" unique_id=391426665]
 layout_mode = 2
@@ -53,8 +59,9 @@ vertical_alignment = 1
 custom_minimum_size = Vector2(40, 40)
 layout_mode = 2
 size_flags_horizontal = 0
-theme_override_font_sizes/font_size = 20
-text = "⚙"
+theme_override_constants/icon_max_width = 20
+icon = ExtResource("4_settings_icon")
+icon_alignment = 1
 
 [node name="CenterContainer" type="CenterContainer" parent="." unique_id=1389279100]
 layout_mode = 1
@@ -121,8 +128,9 @@ text = "PLAY DAILY"
 custom_minimum_size = Vector2(56, 56)
 layout_mode = 2
 theme_type_variation = &"TrophyButton"
-theme_override_font_sizes/font_size = 20
-text = "🏆"
+theme_override_constants/icon_max_width = 26
+icon = ExtResource("5_trophy_icon")
+icon_alignment = 1
 
 [node name="Spacer1" type="Control" parent="CenterContainer/Panel" unique_id=2101306346]
 custom_minimum_size = Vector2(0, 24)

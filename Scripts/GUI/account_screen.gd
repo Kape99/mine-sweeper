@@ -18,8 +18,8 @@ var _mode := Mode.LOGIN
 
 
 func _ready() -> void:
-	WebTextInput.attach(_identifier, "Username")
-	WebTextInput.attach(_password, "Password")
+	WebTextInput.attach(_identifier, "Username", "username")
+	WebTextInput.attach(_password, "Password", "current-password")
 	_submit.pressed.connect(_on_submit)
 	_switch.pressed.connect(_toggle_mode)
 	_back.pressed.connect(_close)

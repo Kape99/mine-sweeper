@@ -22,6 +22,11 @@ func _test_square() -> void:
 	var corner: CellBase = wrap.board_state[0][0]
 	assert_eq(wrap._get_nearby_cells(corner, 1).size(), 8,
 		"Square wrap: corner (0,0) has 8 wrapped neighbors")
+	var tiny_square: BaseBoard = _load_board(SQUARE_SCENE, 2, 2, 1, true)
+	var tiny_sq_cell: CellBase = tiny_square.board_state[0][0]
+	assert_false(tiny_square._get_nearby_cells(tiny_sq_cell, 2).has(tiny_sq_cell),
+		"Square wrap: small board distance-2 neighbors exclude origin cell")
+	tiny_square.free()
 	wrap.free()
 
 	var classic: BaseBoard = _load_board(SQUARE_SCENE, 9, 12, 15, false)
@@ -37,6 +42,9 @@ func _test_hexagon() -> void:
 	_assert_copy_coverage(wrap, "Hex")
 	assert_eq(wrap.board_state.size(), 14, "Hex wrap: odd row count (13) is rounded up to 14")
 	assert_eq(_count_asymmetric_pairs(wrap), 0, "Hex wrap: neighbor relation is symmetric across the seam")
+	var hex_corner: CellBase = wrap.board_state[0][0]
+	assert_false(wrap._get_nearby_cells(hex_corner, 2).has(hex_corner),
+		"Hex wrap: distance-2 neighbors across seam never include origin cell")
 	wrap.free()
 
 	var classic: BaseBoard = _load_board(HEX_SCENE, 9, 13, 15, false)
@@ -55,6 +63,9 @@ func _test_triangle() -> void:
 	_assert_copy_coverage(wrap, "Triangle")
 	assert_eq(Vector2i(wrap.cols, wrap.rows), Vector2i(12, 14), "Triangle wrap: odd 11x13 is rounded up to 12x14")
 	assert_eq(_count_asymmetric_pairs(wrap), 0, "Triangle wrap: neighbor relation is symmetric across the seam")
+	var tri_corner: CellBase = wrap.board_state[0][0]
+	assert_false(wrap._get_nearby_cells(tri_corner, 2).has(tri_corner),
+		"Triangle wrap: distance-2 neighbors across seam never include origin cell")
 	wrap.free()
 
 	var classic: BaseBoard = _load_board(TRIANGLE_SCENE, 11, 12, 15, false)

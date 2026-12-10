@@ -41,9 +41,9 @@ Board dimensions and mine density are configurable from the main menu (rows, col
 4. Revealing a **mine** ends the game — all remaining mines are shown in a ripple from the explosion point
 5. **Win** by revealing every non-mine cell
 
-The first tap is always safe: mines are placed *after* the first click, excluding the tapped cell and its neighbors within distance 2. On boards too small or dense for that, the safe zone shrinks (distance 1, then just the tapped cell) so every requested mine still fits — the mine counter and win condition always reflect the mines actually placed.
+The first tap is always safe: mines are placed *after* the first click, excluding the tapped cell and its immediate neighbors (`SAFE_ZONE_DISTANCE = 1`). On boards too small or dense for that, the safe zone shrinks down to just the tapped cell so every requested mine still fits — the mine counter and win condition always reflect the mines actually placed.
 
-The **seed** (0 = random) only seeds the mine-placement RNG: the same seed, board type, size, mine count and first tap give the same layout.
+The **seed** (empty = random, configurable in Settings) seeds the mine-placement RNG and auto-opens the center cell so every player gets the same layout and opening. The **Daily Challenge** uses today's UTC date (`YYYY-MM-DD`) as its seed for board geometry, size, mine density, and layout, with scores submitted to Talo's `"daily"` leaderboard.
 
 ---
 
@@ -52,38 +52,36 @@ The **seed** (0 = random) only seeds the mine-placement RNG: the same seed, boar
 ```
 ┌────────────────────────────────────┐
 │     MainMenu (standalone scene)    │
+│  [Account]  Mine Sweeper  [⚙]      │
 │                                    │
-│  ◄ Square ►   (board type)         │
-│  Rows: 18    Cols: 18              │
-│  Bomb %: 15    Seed: 0              │
-│  ◄ Wrap   ►   (topology mode)      │
-│  [ ] No Border                     │
+│  DAILY CHALLENGE · <UTC date>      │
+│  [ PLAY DAILY ]  [ Leaderboard ]   │
 │                                    │
-│          [ PLAY ]                  │
-│          [ SETTINGS ]  ───┐        │
-│          [ QUIT ]         │        │
+│  [ Hexagon | Square | Triangle ]   │
+│  [ Easy    | Medium | Hard     ]   │
+│  [ Solid   | Wrap   ]   [ PLAY ]   │
 └────────────────────────────────────┘
-       │ Play                │ Settings
+       │ Play / Daily        │ Settings / Account / Leaderboard
        ▼                     ▼
-┌───────────────────────┐  ┌────────────────────┐
-│ Board loads            │  │ SettingsMenu        │
-│ board scene            │  │ (pushed over        │
-│ instantiated, cells    │  │  MainMenu, which    │
-│ created, no mines      │  │  is hidden — not    │
-│ placed yet             │  │  destroyed)         │
-└───────────────────────┘  └────────────────────┘
+┌───────────────────────┐  ┌──────────────────────────┐
+│ Board loads            │  │ SettingsMenu (via        │
+│ board scene            │  │ ScreenManager) or modal  │
+│ instantiated, cells    │  │ Account / Leaderboard    │
+│ created (reused from   │  │ overlay in               │
+│ background build if    │  │ ScreensContainer         │
+│ settings match)        │  │                          │
+└───────────────────────┘  └──────────────────────────┘
 ```
 
-1. **MainMenu** (`Scenes/Menu/MainMenu.tscn`, `main_menu.gd`) is a standalone scene shown through `ScreenManager`, not embedded in `base.tscn`. It owns board type, rows/columns, bomb percentage, seed, wrap/classic, and no-border selection, writing directly to `GlobalState` as the player changes options.
-2. Player taps **Play** → `main_menu.gd` emits `start_requested` → `base.gd._load_game()` runs:
-   - Looks up the board scene from a dictionary (`{0: triangle, 1: square, 2: hexagon}`)
-   - Instantiates and adds to scene tree
-   - Reads `board_rows`, `board_cols`, and `get_mine_count()` from `GlobalState`
-   - Resets defuse mode and button state
-   - Calls `board.start_game(cols, rows, mines, GlobalState.board_wrap)` → builds the tile block (see [Board Topology](#board-topology-wrap-vs-classic))
+1. **MainMenu** (`Scenes/Menu/MainMenu.tscn`, `main_menu.gd`) is shown through `ScreenManager` and uses `SegmentedButton` controls for board type (display order Hexagon / Square / Triangle; canonical indices remain `0=Triangle, 1=Square, 2=Hexagon`), difficulty presets (`Easy`, `Medium`, `Hard`), and topology (`Solid` / `Wrap`). It also hosts the Daily Challenge card, Talo Account button, and Leaderboard button.
+2. Player taps **Play** or **Play Daily** → `main_menu.gd` emits `start_requested(board, cols, rows, mine_perc, board_wrap, board_seed, is_daily)` → `base.gd._load_game()` runs:
+   - Takes the background-prepared board if it matches, or instantiates from `{0: triangle, 1: square, 2: hexagon}`
+   - Computes mine count from `rows * cols * mine_perc`
+   - Starts in defuse mode (`GlobalState.is_defusing = true`); the first tap always opens a cell
+   - Calls `board.start_game(cols, rows, mines, board_wrap, board_seed)` (seeded/daily games auto-open the center cell immediately)
    - Configures the camera: unconstrained + centered in wrap mode, bounds-clamped in classic mode
-3. Board is visible but **no mines exist** — the grid is blank, waiting for the first tap
-4. Player taps **Settings** (from MainMenu or the in-game Pause overlay) → `ScreenManager.push()` shows `SettingsMenu` on top; the screen underneath is hidden (not freed) and restored on back — see [UI](#ui)
+3. Player taps **Settings** (from MainMenu or the in-game Pause overlay) → `ScreenManager.push()` shows `SettingsMenu` on top (`dismiss_current=false`); raw rows/cols/bomb%/seed and touch-timing sliders live there.
+4. Player taps **Account** or **Leaderboard** → opens `AccountScreen` (Talo login/register/logout) or `LeaderboardScreen` (Talo `"daily"` leaderboard) inside `ScreensContainer`; pressing `Esc` / Android Back dismisses them.
 
 
 ---
@@ -145,7 +143,6 @@ Game end → Final screen ("Good job!" / "Oh no!")
 mine-sweeper/
 ├── Scenes/
 │   ├── base.tscn                    Gameplay root scene (camera + GUI + ScreenManager)
-│   ├── board_gui.tscn               In-game HUD (score, reset, defuse, pause)
 │   ├── Board/
 │   │   ├── square_board.tscn
 │   │   ├── triangle_board.tscn
@@ -157,37 +154,54 @@ mine-sweeper/
 │   │   ├── hexagonal_cell.tscn
 │   │   └── hexagonal_cell_variant.tscn
 │   ├── Menu/
-│   │   ├── MainMenu.tscn             Standalone main menu
-│   │   ├── SettingsMenu.tscn         Standalone settings screen
-│   │   └── PauseOverlay.tscn         In-game pause overlay
+│   │   ├── MainMenu.tscn             Main menu (daily challenge + board setup)
+│   │   ├── SettingsMenu.tscn         Touch tuning + raw board/seed settings
+│   │   ├── PauseOverlay.tscn         In-game pause overlay
+│   │   ├── AccountScreen.tscn        Talo login / register / logout overlay
+│   │   ├── LeaderboardScreen.tscn    Daily leaderboard overlay
+│   │   ├── SegmentedButton.tscn      Segmented control widget
+│   │   ├── board_gui.tscn            In-game HUD (mine counter, timer, defuse, pause)
+│   │   ├── final_screen.tscn         End-of-game recap + daily leaderboard/submit
+│   │   └── entry.tscn                Single leaderboard row
 │   └── Tests/
 │       └── test_*.tscn              One scene per test suite
 ├── Scripts/
 │   ├── base.gd                      Main game controller
-│   ├── global_state.gd              Autoload singleton (GlobalState) — game config
-│   ├── Settings.gd                  Autoload singleton (Settings) — persisted user prefs
+│   ├── global_state.gd              Autoload singleton (GlobalState) — session config & color schemes
+│   ├── Settings.gd                  Autoload singleton (Settings) — persisted prefs & menu state
+│   ├── color_scheme.gd              ColorScheme Resource definition
+│   ├── Screen.gd                    Safe-area margin computation
 │   ├── Board/
-│   │   ├── base_board.gd            Abstract board (game logic + tile block)
-│   │   ├── board_copy_renderer.gd   Draws the wrap-mode copies (no node per copied cell)
+│   │   ├── base_board.gd            Abstract board (game logic, cell pool, incremental build)
+│   │   ├── board_copy_renderer.gd   Draws the wrap-mode copies (8×8 chunked Node2Ds)
 │   │   ├── square_board.gd          Square grid + Chebyshev neighbors
 │   │   ├── hexagon_board.gd         Hex grid + offset-coord neighbors
-│   │   └── triangle_board.gd        Triangle grid + edge neighbors
+│   │   └── triangle_board.gd        Triangle grid + 12-neighbor lookup
 │   ├── Gameplay/
 │   │   └── cell.gd                  Cell base class (CellBase)
 │   ├── GUI/
-│   │   ├── board_gui.gd             Score tracker + reset + pause button
-│   │   ├── camera_controller.gd     Pan/zoom, optional bounds clamping
+│   │   ├── board_gui.gd             Mine counter, timer, pause button
+│   │   ├── camera_controller.gd     Pan/zoom, optional bounds clamping, low-proc optimization
 │   │   ├── screen_manager.gd        Screen push/pop stack with transitions
-│   │   ├── main_menu.gd             MainMenu logic (selection state + signals)
-│   │   ├── settings_menu.gd         SettingsMenu logic (bound to Settings)
-│   │   └── pause_overlay.gd         Pause overlay logic
+│   │   ├── main_menu.gd             MainMenu logic, daily challenge, account & leaderboard buttons
+│   │   ├── settings_menu.gd         SettingsMenu logic (bound to Settings & GlobalState)
+│   │   ├── pause_overlay.gd         Pause overlay logic
+│   │   ├── final_screen.gd          End screen + Talo score submission & leaderboard
+│   │   ├── account_screen.gd        Talo player auth overlay
+│   │   ├── leaderboard_screen.gd    Daily leaderboard viewer
+│   │   ├── entry.gd                 Leaderboard row formatter
+│   │   ├── web_text_input.gd        Mobile-web text input fallback
+│   │   └── Widgets/
+│   │       └── segmented_button.gd  SegmentedButton widget
 │   └── Tests/
 │       ├── test_case.gd             Minimal test-case base class
 │       ├── test_*.gd                One file per suite (see Testing)
 │       └── run_tests.sh             Aggregate test runner (shell script)
 └── Asset/
-    ├── Icons/                        SVG icons (mine, flag, arrows, etc.)
-    └── Font/                         Custom font (Anton)
+    ├── ColorSchemes/                ColorScheme .tres resources
+    ├── Themes/                      Project Theme resource (modern.tres)
+    ├── Icons/                       SVG/PNG icons
+    └── Font/                        Custom fonts (Anton, OpenSans)
 ```
 
 ### Scene Tree
@@ -284,29 +298,27 @@ Cell exposes explicit methods instead of magic setters:
 ### Global State
 
 `GlobalState` autoload singleton holds:
-- **Game config**: board type, rows, columns, bomb percentage, and seed
-- **Topology**: `board_wrap` — mirrors `Settings.board_wrap`, read by `base.gd` when starting a game
-- **UI state**: `is_defusing` flag, `no_border` flag
-- **Color schemes**: data-driven dictionary, active scheme selected by key, colors exposed via getter properties
+- **Game config**: `selected_board`, `board_rows`, `board_cols`, `bomb_percentage`, `board_seed` (alphanumeric string, empty = random), `board_wrap`, and difficulty presets (`Easy`, `Medium`, `Hard`)
+- **UI state**: `is_defusing` flag
+- **Color schemes**: `ColorScheme` resources (`soft_light`, `modern`, `modern_light`), with `selected_scheme` emitting `theme_changed` and updating the clear color
 
-`GlobalState` holds *transient/session* game config; `Settings` (below) holds *persisted* user preferences. `board_wrap` and `no_border` currently exist as plain fields on `GlobalState` for quick access during a session — `Settings.board_wrap` is the durable copy read back on next launch.
+`GlobalState` holds *session* game config; `Settings` (below) persists both touch-tuning preferences and the last menu selections across launches.
 
 ### Settings & Persistence
 
-`Settings` autoload singleton (`Scripts/Settings.gd`) is a `ConfigFile`-backed store for user preferences, saved to `user://settings.cfg`:
+`Settings` autoload singleton (`Scripts/Settings.gd`) is a `ConfigFile`-backed store saved to `user://settings.cfg`:
 
-| Property | Type | Notes |
+| Property / Key | Type | Notes |
 |---|---|---|
-| `master_volume`, `music_volume`, `sfx_volume` | `float` (0.0–1.0) | Clamped in the setter; `master_volume` applies live to the `AudioServer` "Master" bus |
-| `vibration_enabled` | `bool` | Gates haptic feedback on cell taps and explosions |
-| `graphics_quality` | `String` | `"low"` / `"medium"` / `"high"` — sets the root viewport's 2D MSAA (off / 2× / 4×) and vertex pixel snapping |
-| `fullscreen` | `bool` | Applies immediately via `DisplayServer.window_set_mode()` |
-| `board_wrap` | `bool` | Wrap vs. classic board topology, default `true` |
-| `nickname`, `language` | `String` | Reserved for future use |
+| `tap_threshold` | `float` (1.0–100.0, default `15.0`) | Max finger travel (px) to count as a tap |
+| `long_press_threshold_ms` | `int` (50–5000, default `400`) | Hold duration (ms) for long-press flag / neighbor highlight |
+| `double_tap_window_ms` | `int` (150–2000, default `350`) | Window (ms) between taps for double-tap open |
+| Menu state (`selected_board`, `board_wrap`, `board_cols`, `board_rows`, `bomb_percentage`, `board_seed`) | persisted via `save_menu_state()` | Loaded back into `GlobalState` on startup |
+| `settings_version` | `int` | Migration stamp (`SETTINGS_VERSION`) |
 
-Every property is a Godot property with a custom `set()` that calls `_persist(key, value)`, which writes to the `ConfigFile`, saves to disk, and emits `setting_changed(key, value)`. `SettingsMenu` reads/writes these properties directly — there is no separate view-model layer.
+Touch-tuning properties use custom `set()` accessors that clamp and call `_persist(key, value)`, writing to the `ConfigFile`, saving to disk, and emitting `setting_changed(key, value)`.
 
-**Naming note:** the internal persistence helpers are named `get_setting()` and `_persist()` rather than `get()` / `_set()` — using the latter names collides with `Object`'s built-in virtual `get(StringName)` / `_set(StringName, Variant)` methods and silently breaks script compilation (this was caught by the test suite; see [Testing](#testing)).
+**Naming note:** the internal persistence helpers are named `get_setting()` and `_persist()` rather than `get()` / `_set()` — using the latter names collides with `Object`'s built-in virtual `get(StringName)` / `_set(StringName, Variant)` methods and silently breaks script compilation.
 
 ### Camera
 
@@ -319,15 +331,14 @@ Every property is a Godot property with a custom `set()` that calls `_persist(ke
 
 ### UI
 
-- **MainMenu** (`main_menu.gd`): owns board type / rows / cols / bomb percentage / seed / wrap-mode / no-border selection; emits `start_requested`, `settings_requested`, `quit_requested`, `no_border_toggled`, `wrap_mode_changed` rather than calling into `base.gd` directly
-- **ScreenManager** (`screen_manager.gd`): push/pop screen stack with fade transitions.
-  - `push(screen, animated, dismiss_current)` — `dismiss_current=false` hides the current screen in place (modulate → 0, processing disabled) instead of freeing it, so it can be restored by the next `pop()`. Used when Settings is opened from either MainMenu or PauseOverlay, so either one reappears correctly on back.
-  - `show_main_menu(main_menu)` — treats the always-present inline MainMenu node as the base of the navigation stack
-  - `show_pause(gameplay_root)` / `hide_pause(gameplay_root)` — dims gameplay behind the PauseOverlay rather than swapping screens
-- **PauseOverlay** (`pause_overlay.gd`): Resume / Restart / Settings / Quit to Menu, shown via `ScreenManager.show_pause()`; also triggered by the Android back button / <kbd>Esc</kbd> during gameplay (`base.gd._unhandled_input`)
-- **SettingsMenu** (`settings_menu.gd`): sliders/checkboxes bound directly to `Settings` properties, built programmatically (no hand-authored control tree)
-- **BoardGUI**: defuse counter (`flagged/total`), reset button, pause button
-- **Screen.gd**: safe-area margin computation for notched devices, scales relative to 480×800 base resolution
+- **MainMenu** (`main_menu.gd`): owns board type / difficulty / wrap-mode selection via `SegmentedButton`, plus the Daily Challenge card (UTC date), Account button, and Leaderboard button; emits `start_requested`, `settings_requested`, `wrap_mode_changed`.
+- **ScreenManager** (`screen_manager.gd`): push/pop screen stack with fade transitions (`push`, `pop`, `show_main_menu`, `show_pause`, `hide_pause`).
+- **PauseOverlay** (`pause_overlay.gd`): Resume / Restart / Settings / Quit to Menu, built programmatically and shown via `ScreenManager.show_pause()`; also triggered by Android Back / <kbd>Esc</kbd> during gameplay (`base.gd._unhandled_input`).
+- **SettingsMenu** (`settings_menu.gd`): scene-authored panel (`Scenes/Menu/SettingsMenu.tscn`) exposing touch-timing sliders (`Settings`) and raw rows/cols/bomb%/seed fields (`GlobalState`).
+- **AccountScreen** (`account_screen.gd`) & **LeaderboardScreen** (`leaderboard_screen.gd`): scene-authored overlays backed by **Talo** (`player_auth` and `"daily"` leaderboard), opened inside `ScreensContainer` and dismissible with Back / <kbd>Esc</kbd>.
+- **WebTextInput** (`web_text_input.gd`): mounts a transparent positioned HTML `<input>` overlay over `LineEdit`s on touch-only mobile web builds (`web_android` / `web_ios` or `(pointer: coarse) and (hover: none)`), opening the native mobile keyboard with password masking and autofill without any popup dialog or interference on desktop web.
+- **BoardGUI**: defuse counter (`flagged/total`), live game timer, defuse toggle button, pause button.
+- **Screen.gd**: safe-area margin computation for notched devices, scales relative to 480×800 base resolution.
 
 **Layout rules that keep the UI centered *and* the board tappable:**
 - Full-screen containers (`GUI/Screen`, `ScreenManager`, `BoardGUI`, `ScreensContainer`) are anchored to the full rect **and** use `mouse_filter = IGNORE`. A full-screen `STOP` control swallows every tap meant for the board; shrinking the container instead (no anchors) breaks every screen laid out inside it. Only real widgets (buttons, the score bar) and modal backgrounds (pause, settings, menu) use `STOP`.
@@ -337,7 +348,7 @@ Every property is a Godot property with a custom `set()` that calls `_persist(ke
 ## Design Decisions
 
 ### Why place mines after first click?
-Guarantees the first tap is always safe and opens a playable area. The safe zone extends to distance 2 around the first click, giving a comfortable starting region.
+Guarantees the first tap is always safe and opens a playable area. The safe zone extends to distance 1 around the first click (`SAFE_ZONE_DISTANCE = 1`), shrinking to just the tapped cell on tiny/dense boards.
 
 ### Why Fisher-Yates instead of random retry?
 The original random-rejection loop degrades as the board fills — approaching O(∞) when mines nearly equal available cells. Shuffling valid indices and picking the first N is always O(n).
@@ -411,20 +422,27 @@ godot --headless --path . Scenes/Tests/test_board_wrapping.tscn
 
 ### Suites
 
-| File | Assertions | Covers |
-|---|---|---|
-| `test_board_prepare.gd` | 22 | Stepped build progresses and finishes (copies included), cells sit on the uniform grid, `start_game()` reuses a prepared board and rebuilds for other settings; through `base.gd`: the menu builds the next board in the background (invisible, paused, ignores taps), rebuilds when a setting changes, and Start uses it |
-| `test_board_wrapping.gd` | 14 | Wrap mode builds a 9-tile block with toroidal neighbor wrap; classic mode builds 1 tile with edge-clipped neighbors; odd hex/triangle sizes are rounded up in wrap mode and the neighbor relation stays symmetric — checked for square, hex, and triangle boards |
-| `test_camera_controller.gd` | 5 | Camera2D's own per-frame update stays off, yet offset, zoom and `reset_view()` still reach the viewport |
-| `test_cell_binding.gd` | 15 | Collision polygon is non-empty, has the same vertex count, and has strictly larger area than the fill polygon — checked for all 5 cell scenes |
-| `test_chord_reveal.gd` | 9 | Correctly flagged neighbors match the cell number and all remaining hidden neighbors are revealed |
-| `test_long_press_defuse.gd` | 4 | Long-press toggles the flag on a hidden cell |
-| `test_mine_color_sync.gd` | 8 | A mined cell explosion shows red background + white mine icon on the logical cell, the wrap-mode copies draw the same, and their chunks are redrawn on the next frame |
-| `test_mine_placement.gd` | 10 | Distance-2 safe zone around the first tap; on a 5×5 board with 16 mines every mine is still placed and the mine count / win target match; overlapping reveal waves don't cancel each other |
-| `test_neighbor_highlight.gd` | 11 | Holding a revealed number highlights its hidden neighbors, and releasing clears it |
-| `test_pause_overlay.gd` | 12 | Drives `base.tscn`: Resume un-dims the board, the overlay is in screen space, Esc backs out of Settings to the same overlay, Restart builds a new board, Quit returns to the menu |
-| `test_ui_layout.gd` | 17 | Drives `base.tscn`: the GUI root and HUD cover the viewport; HUD, pause, settings and end screen are centered and on screen; during a game only the HUD's own widgets block taps (checked over the whole screen); classic and wrap boards start centered |
-| `test_settings_persistence.gd` | 7 | Value clamping, `setting_changed` signal payload, and a real round-trip through `user://settings.cfg` via a fresh `ConfigFile` read |
+| File | Covers |
+|---|---|
+| `test_account_screen.gd` | AccountScreen login/register mode toggle, password masking, styling, and close behavior |
+| `test_board_prepare.gd` | Stepped background build (`prepare` / `build_step`), grid placement, `base.gd` menu pre-building and reuse |
+| `test_board_wrapping.gd` | Wrap vs. classic tile coverage, toroidal neighbor symmetry, odd hex/triangle dimension rounding, and wrap neighbor deduplication |
+| `test_camera_controller.gd` | Camera2D's per-frame update stays off while offset, zoom, and `reset_view()` still update the viewport |
+| `test_cell_binding.gd` | Runtime-derived `CollisionPolygon2D` validity and area across all 5 cell scenes |
+| `test_chord_reveal.gd` | Chord reveal when flagged neighbor count matches cell number |
+| `test_defuse_double.gd` | Defuse-mode single-tap flagging and double-tap opening |
+| `test_display_tap_mapping.gd` | Hit-testing taps on wrap-mode copies back to logical cells |
+| `test_final_screen_input.gd` | End-screen leaderboard absorbs scroll/drag/wheel events so the board camera doesn't move behind it |
+| `test_leaderboard_screen.gd` | LeaderboardScreen row rendering, error/retry states, Back dismissal, and MainMenu wiring |
+| `test_long_press_defuse.gd` | Long-press toggles flag on a hidden cell |
+| `test_main_menu_segments.gd` | MainMenu `SegmentedButton` visual order vs. canonical board indices and theme styling |
+| `test_mine_color_sync.gd` | Exploded mine styling on logical cell and redraw propagation to wrap-mode copies |
+| `test_mine_placement.gd` | Safe zone around first tap, dense-board fallback, and overlapping reveal waves |
+| `test_neighbor_highlight.gd` | Holding a revealed number highlights hidden neighbors and releasing clears them |
+| `test_pause_overlay.gd` | PauseOverlay resume, screen-space transform, Settings back-stack, Restart, Quit, and overlay Back dismissal |
+| `test_segmented_button.gd` | `SegmentedButton` selection, signals, and styling |
+| `test_settings_persistence.gd` | `Settings` version migration stamping |
+| `test_ui_layout.gd` | Full-viewport layout, centering, HUD tap blocking (<10%), and centered board framing |
 
 ### Writing a new test
 

@@ -74,7 +74,7 @@ func _test_drag_pans_once() -> void:
 
 
 func _test_safe_area_insets() -> void:
-	var screen: GDScript = load("res://Scenes/Screen.gd")
+	var screen: GDScript = load("res://Scripts/Screen.gd")
 	var none: Dictionary = {"top": 0, "left": 0, "bottom": 0, "right": 0}
 
 	# Desktop, window on a second monitor starting at x = 1920; the safe

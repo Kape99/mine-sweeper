@@ -39,4 +39,24 @@ func run() -> void:
 		print("  INFO: selected board %s = %s" % [color_name, str(text_color)])
 		assert_true(text_color.get_luminance() > 0.8, "selected board %s is light" % color_name)
 
+	# Icon buttons use SVG textures rather than emoji glyphs missing from Anton.
+	assert_true(menu._account_button.icon != null, "AccountButton has an SVG icon")
+	assert_true(menu._settings_button.icon != null, "SettingsButton has an SVG icon")
+	assert_true(menu._leaderboard_button.icon != null, "LeaderboardButton has an SVG icon")
+	var missing_glyphs: PackedStringArray = []
+	for node: Node in menu.find_children("*", "Control", true, false):
+		var text: String = ""
+		if node is Button:
+			text = (node as Button).text
+		elif node is Label:
+			text = (node as Label).text
+		if text.is_empty():
+			continue
+		var font: Font = (node as Control).get_theme_font("font")
+		for i: int in text.length():
+			var cp: int = text.unicode_at(i)
+			if cp > 32 and not font.has_char(cp):
+				missing_glyphs.append("%s:U+%04X" % [node.name, cp])
+	assert_eq(missing_glyphs, PackedStringArray(), "All MainMenu text glyphs exist in the active font")
+
 	menu.queue_free()

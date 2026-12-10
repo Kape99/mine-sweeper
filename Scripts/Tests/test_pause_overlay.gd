@@ -56,5 +56,22 @@ func run() -> void:
 	assert_eq(base._board, null, "Quit to Menu clears the board reference")
 	assert_true(sm.get_current_screen() is MainMenu, "Quit to Menu shows the main menu")
 
+	# Back button dismisses Account and Leaderboard overlays opened from MainMenu.
+	var screens: Control = base.get_node("%ScreensContainer")
+	var account: AccountScreen = load("res://Scenes/Menu/AccountScreen.tscn").instantiate()
+	screens.add_child(account)
+	base._handle_back_button()
+	await get_tree().process_frame
+	assert_true(not is_instance_valid(account) or not account.is_inside_tree(),
+		"Back button closes AccountScreen overlay")
+
+	var lb: LeaderboardScreen = load("res://Scenes/Menu/LeaderboardScreen.tscn").instantiate()
+	lb.auto_load = false
+	screens.add_child(lb)
+	base._handle_back_button()
+	await get_tree().process_frame
+	assert_true(not is_instance_valid(lb) or not lb.is_inside_tree(),
+		"Back button closes LeaderboardScreen overlay")
+
 	base.free()
 	BaseBoard.clear_pools()

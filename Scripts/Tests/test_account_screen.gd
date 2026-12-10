@@ -41,6 +41,21 @@ func run() -> void:
 	var normal_box: StyleBoxFlat = screen._switch.get_theme_stylebox("normal") as StyleBoxFlat
 	assert_true(normal_box != null and normal_box.bg_color.get_luminance() > 0.5, "Account link inherits the gold primary button background")
 
+	assert_false(WebTextInput.is_needed(), "WebTextInput DOM overlay is inactive off mobile web")
+	assert_true(screen._identifier.virtual_keyboard_enabled, "Username LineEdit keeps native input enabled")
+	assert_true(WebTextInput.is_control_interactive(screen._identifier), "Visible editable LineEdit is interactive")
+	screen._identifier.visible = false
+	assert_false(WebTextInput.is_control_interactive(screen._identifier), "Hidden LineEdit is not interactive")
+	screen._identifier.visible = true
+	screen.modulate = Color(1, 1, 1, 0)
+	assert_false(WebTextInput.is_control_interactive(screen._identifier), "Transparent ancestor disables overlay interactivity")
+	screen.modulate = Color.WHITE
+	assert_eq(
+		WebTextInput.compute_css_rect(Rect2(48, 80, 240, 40), Vector2(480, 800), Rect2(100, 20, 240, 400)),
+		Rect2(124, 60, 120, 20),
+		"compute_css_rect maps Godot viewport coordinates into CSS canvas pixels"
+	)
+
 	# Back closes the screen.
 	screen._back.emit_signal("pressed")
 	await get_tree().process_frame

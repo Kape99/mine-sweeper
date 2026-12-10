@@ -35,7 +35,6 @@ var double_tap_window_ms: int:
 
 func _ready() -> void:
 	_load()
-	setting_changed.connect(_on_setting_changed)
 
 
 ## Internal setter that persists and emits the signal.
@@ -118,7 +117,3 @@ func get_setting(key: String, default: Variant = null) -> Variant:
 	if _config.has_section_key(CONFIG_SECTION, key):
 		return _config.get_value(CONFIG_SECTION, key)
 	return default
-
-
-func _on_setting_changed(key: String, _value: Variant) -> void:
-	pass

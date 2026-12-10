@@ -279,6 +279,12 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _handle_back_button() -> void:
+	var screens_container: Control = %ScreensContainer
+	for i: int in range(screens_container.get_child_count() - 1, -1, -1):
+		var child: Node = screens_container.get_child(i)
+		if child is AccountScreen or child is LeaderboardScreen:
+			child._close()
+			return
 	var sm: ScreenManager = $ScreenManager
 	var current: Control = sm.get_current_screen()
 	if current is SettingsMenu:
