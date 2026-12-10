@@ -1,12 +1,16 @@
-## One game palette. Each scheme is saved as a .tres under
-## res://Asset/ColorSchemes/ and registered in [member GlobalState.color_schemes],
-## so it can be edited with color pickers in the inspector.
+## One full-app palette (board + UI chrome). Each scheme is saved as a .tres
+## under res://Asset/ColorSchemes/ and registered in
+## [member GlobalState.color_schemes], so it can be edited with color pickers
+## in the inspector.
 class_name ColorScheme
 extends Resource
 
 ## Highest possible mine count around a cell (a triangle cell has 12
 ## neighbors). Number styling is spread over 1 to this.
 const MAX_COUNT: int = 12
+
+## Human-readable name displayed in the theme picker.
+@export var display_name: String = "Modern"
 
 @export_group("Board")
 ## Screen clear color; also shows through the gaps between cells.
@@ -31,15 +35,23 @@ const MAX_COUNT: int = 12
 @export var number_dark: Color = Color.BLACK
 
 @export_group("HUD")
-## Bar behind the mine counter and timer; also tints the defuse button and selected chips.
+## Segmented track fill, defuse button background, and neutral badge fill.
 @export var accent: Color = Color.WHITE
-## Primary action color (e.g. PLAY DAILY button).
+## Primary action button fill (e.g. PLAY DAILY, Account, Settings, Back).
 @export var primary: Color = Color.ORANGE
-## Card/surface background (e.g. settings panel).
+## Text and icon color drawn on top of [member primary].
+@export var primary_text: Color = Color.BLACK
+## Elevated card / modal background (e.g. settings, leaderboard, account).
 @export var surface: Color = Color.WHITE
-## Text color for dark surfaces (e.g. labels on the daily challenge card).
+## Hero dark card background (e.g. Daily Challenge card, PLAY button, active segmented pill).
+@export var card_dark: Color = Color(0.102, 0.133, 0.188, 1)
+## Subtle border and divider color on [member surface].
+@export var border: Color = Color(0.886, 0.91, 0.941, 1)
+## Secondary / muted text color on [member surface].
+@export var muted_text: Color = Color(0.42, 0.447, 0.502, 1)
+## Text color for dark surfaces (e.g. labels on [member card_dark]).
 @export var inverse_text: Color = Color.WHITE
-## Text and icon color of the mine counter and timer, drawn over [member accent].
+## Primary text and icon color drawn on [member surface] and [member background].
 @export var hud_text: Color = Color.BLACK
 
 

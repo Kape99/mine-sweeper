@@ -130,7 +130,7 @@ static func previous_utc_date(date_str: String) -> String:
 	return "%04d-%02d-%02d" % [int(prev["year"]), int(prev["month"]), int(prev["day"])]
 
 
-## Persists the current menu selections (board type, difficulty, wrap, seed).
+## Persists the current menu selections (board type, difficulty, wrap, seed, theme).
 func save_menu_state() -> void:
 	_config.set_value(CONFIG_SECTION, "selected_board", GlobalState.selected_board)
 	_config.set_value(CONFIG_SECTION, "board_wrap", GlobalState.board_wrap)
@@ -138,7 +138,16 @@ func save_menu_state() -> void:
 	_config.set_value(CONFIG_SECTION, "board_rows", GlobalState.board_rows)
 	_config.set_value(CONFIG_SECTION, "bomb_percentage", GlobalState.bomb_percentage)
 	_config.set_value(CONFIG_SECTION, "board_seed", GlobalState.board_seed)
+	_config.set_value(CONFIG_SECTION, "selected_scheme", GlobalState.selected_scheme)
 	_save()
+
+
+## Persists the active color scheme key immediately.
+func save_scheme(scheme_key: String) -> void:
+	GlobalState.selected_scheme = scheme_key
+	_config.set_value(CONFIG_SECTION, "selected_scheme", GlobalState.selected_scheme)
+	_save()
+	setting_changed.emit("selected_scheme", GlobalState.selected_scheme)
 
 
 func _load_menu_state() -> void:
@@ -148,6 +157,7 @@ func _load_menu_state() -> void:
 	GlobalState.board_rows = _config.get_value(CONFIG_SECTION, "board_rows", GlobalState.board_rows)
 	GlobalState.bomb_percentage = _config.get_value(CONFIG_SECTION, "bomb_percentage", GlobalState.bomb_percentage)
 	GlobalState.board_seed = _config.get_value(CONFIG_SECTION, "board_seed", GlobalState.board_seed)
+	GlobalState.selected_scheme = str(_config.get_value(CONFIG_SECTION, "selected_scheme", GlobalState.DEFAULT_SCHEME))
 
 
 ## One-time upgrades for configs saved by older versions. Currently only

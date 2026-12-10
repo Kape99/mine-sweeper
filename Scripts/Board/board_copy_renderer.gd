@@ -106,6 +106,15 @@ func mark_dirty(coord: Vector2i) -> void:
 		copy_chunks[idx].request_redraw()
 
 
+## Schedules a full redraw of every chunk across all copies (e.g. after a
+## live theme change).
+func mark_all_dirty() -> void:
+	_layouts.clear()
+	for copy_chunks: Array[CopyChunk] in _chunks:
+		for chunk: CopyChunk in copy_chunks:
+			chunk.request_redraw()
+
+
 ## True while any copy of [param coord] has a redraw scheduled but not yet
 ## performed. Mainly for tests.
 func is_redraw_pending(coord: Vector2i) -> bool:

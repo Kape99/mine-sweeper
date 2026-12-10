@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1_script")
+display_name = "Modern"
 background = Color(0.91, 0.933, 0.965, 1)
 unrevealed = Color(0.588, 0.69, 0.827, 1)
 revealed = Color(1, 1, 1, 1)
@@ -13,7 +14,11 @@ highlight = Color(1, 0.808, 0.329, 1)
 number_light = Color(0.145, 0.388, 0.922, 1)
 number_dark = Color(0.298, 0.114, 0.584, 1)
 accent = Color(0.863, 0.902, 0.961, 1)
-primary = Color(0.95, 0.6, 0.06, 1)
-surface = Color(1, 1, 1, 1)
+primary = Color(0.909804, 0.658824, 0.219608, 1)
+primary_text = Color(0.101961, 0.133333, 0.188235, 1)
+surface = Color(0.980392, 0.984314, 1, 1)
+card_dark = Color(0.101961, 0.133333, 0.188235, 1)
+border = Color(0.886275, 0.909804, 0.941176, 1)
+muted_text = Color(0.419608, 0.447059, 0.501961, 1)
 inverse_text = Color(1, 1, 1, 1)
-hud_text = Color(0.106, 0.169, 0.29, 1)
+hud_text = Color(0.101961, 0.133333, 0.188235, 1)

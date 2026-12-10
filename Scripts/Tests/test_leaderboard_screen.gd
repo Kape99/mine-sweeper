@@ -43,7 +43,7 @@ func run() -> void:
 	assert_eq(me_row._player_label.text, "luca (You)", "Current player row appends (You)")
 	assert_eq(me_row._rank_label.text, "#3", "Current player row shows #3 rank badge")
 	var me_panel: StyleBoxFlat = me_row.get_theme_stylebox("panel") as StyleBoxFlat
-	assert_eq(me_panel.bg_color, Entry.COLOR_HIGHLIGHT_BG, "Current player row uses highlight background")
+	assert_eq(me_panel.bg_color, Entry.get_highlight_bg(), "Current player row uses highlight background")
 
 	screen._show_error("boom")
 	assert_eq(screen._status.text, "boom", "Error message is displayed")

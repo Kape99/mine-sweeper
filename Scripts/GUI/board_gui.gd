@@ -36,6 +36,16 @@ var _elapsed_seconds: int = 0
 
 
 func _ready() -> void:
+	_apply_theme_colors()
+	GlobalState.theme_changed.connect(_apply_theme_colors)
+
+
+func _exit_tree() -> void:
+	if GlobalState.theme_changed.is_connected(_apply_theme_colors):
+		GlobalState.theme_changed.disconnect(_apply_theme_colors)
+
+
+func _apply_theme_colors() -> void:
 	for label: Label in [_score_tracker, _timer_label]:
 		label.add_theme_color_override("font_color", GlobalState.scheme.hud_text)
 	$ColorRect/ScoreBox/MineIcon.modulate = GlobalState.scheme.hud_text

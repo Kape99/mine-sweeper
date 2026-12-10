@@ -31,6 +31,7 @@ enum CellState { UNKNOWN, DEFUSED, EXPLORED }
 
 ## Current visual/interaction state of the cell.
 var _cell_state: CellState = CellState.UNKNOWN
+var _wrongly_defused: bool = false
 
 @onready var _cell_text: Label = $Area2D/Node2D/Content/Label
 @onready var _cell_icon: TextureRect = $Area2D/Node2D/Content/TextureRect
@@ -102,6 +103,7 @@ func _ready() -> void:
 func reset_state() -> void:
 	nearby = 0
 	_cell_state = CellState.UNKNOWN
+	_wrongly_defused = false
 	_touch_pressed = false
 	_long_press_triggered = false
 	_pending_tap_time = 0
@@ -230,7 +232,25 @@ func set_display(bg_color: Color, content_color: Color, icon: Texture2D = null, 
 ## cell (correctly flagged mines stay as they are).
 func mark_wrongly_defused() -> void:
 	if _cell_state == CellState.DEFUSED and not is_mine():
+		_wrongly_defused = true
 		set_icon(FLAG_ICON, GlobalState.scheme.danger)
+
+
+## Refreshes the cell's visuals from the active [ColorScheme] without changing
+## its gameplay state. Used when switching themes mid-game.
+func reapply_theme() -> void:
+	var s: ColorScheme = GlobalState.scheme
+	match _cell_state:
+		CellState.UNKNOWN:
+			set_display(s.unrevealed, s.flag)
+		CellState.DEFUSED:
+			set_display(s.unrevealed, s.danger if _wrongly_defused else s.flag, FLAG_ICON)
+		CellState.EXPLORED:
+			if is_mine():
+				set_display(s.danger, Color.WHITE, MINE_ICON)
+			else:
+				var text: String = str(nearby) if nearby > 0 else ""
+				set_display(s.revealed, s.get_number_color(nearby), null, text)
 
 
 ## Temporarily highlights this cell as a neighbor of a held revealed cell.

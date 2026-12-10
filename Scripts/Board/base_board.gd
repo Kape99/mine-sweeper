@@ -641,6 +641,19 @@ func _sync_display_to_copies(source: CellBase) -> void:
 		_copy_renderer.mark_dirty(source.coord)
 
 
+## Recolors every cell and copy chunk from the active [ColorScheme] without
+## disrupting an active game.
+func reapply_theme() -> void:
+	for row: Array in board_state:
+		for cell: CellBase in row:
+			cell.reapply_theme()
+	for neighbor: CellBase in _highlighted_neighbors:
+		if is_instance_valid(neighbor):
+			neighbor.set_neighbor_highlight(true)
+	if _copy_renderer:
+		_copy_renderer.mark_all_dirty()
+
+
 ## Highlights the neighbors of [param cell] and all their display copies.
 func _highlight_neighbors(cell: CellBase) -> void:
 	_clear_neighbor_highlight()

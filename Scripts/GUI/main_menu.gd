@@ -69,17 +69,26 @@ func _exit_tree() -> void:
 
 
 func _apply_theme_colors() -> void:
-	_background.color = GlobalState.scheme.background
+	var s: ColorScheme = GlobalState.scheme
+	_background.color = s.background
 
-	var text: Color = GlobalState.scheme.hud_text
-	var inverse: Color = GlobalState.scheme.inverse_text
+	_board_type_segmented.active_bg_override = s.card_dark
+	_board_type_segmented.active_text_override = s.inverse_text
+	_difficulty_segmented.active_bg_override = s.card_dark
+	_difficulty_segmented.active_text_override = s.inverse_text
+	_edges_segmented.active_bg_override = s.card_dark
+	_edges_segmented.active_text_override = s.inverse_text
 
-	_board_type_segmented.active_bg_override = text
-	_board_type_segmented.active_text_override = inverse
-	_difficulty_segmented.active_bg_override = text
-	_difficulty_segmented.active_text_override = inverse
-	_edges_segmented.active_bg_override = text
-	_edges_segmented.active_text_override = inverse
+	if is_instance_valid(_streak_badge):
+		var pill := StyleBoxFlat.new()
+		pill.bg_color = Color(s.primary.r, s.primary.g, s.primary.b, 0.18)
+		pill.set_corner_radius_all(10)
+		pill.content_margin_left = 10.0
+		pill.content_margin_right = 10.0
+		pill.content_margin_top = 3.0
+		pill.content_margin_bottom = 3.0
+		_streak_badge.add_theme_stylebox_override("normal", pill)
+		_streak_badge.add_theme_color_override("font_color", s.primary)
 
 	_sync_segmented_widgets()
 	_update_difficulty_summary()

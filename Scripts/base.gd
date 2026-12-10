@@ -69,8 +69,8 @@ func _ready() -> void:
 	_camera.reset_view()
 
 	_board_gui.pause_requested.connect(_on_pause_requested)
-	_defuse_button.modulate = GlobalState.scheme.primary
-	$GUI/Screen/BoardGUI/DefuseButtonBackground.modulate = GlobalState.scheme.accent
+	_apply_theme_colors()
+	GlobalState.theme_changed.connect(_on_theme_changed)
 	_defuse_button.toggled.connect(_toggle_defuse)
 
 	# Connect to the fresh MainMenu's intent signals.
@@ -85,6 +85,22 @@ func _ready() -> void:
 	# in-place and restore it on back.
 	var sm: ScreenManager = $ScreenManager
 	sm.show_main_menu(_main_menu)
+
+
+func _exit_tree() -> void:
+	if GlobalState.theme_changed.is_connected(_on_theme_changed):
+		GlobalState.theme_changed.disconnect(_on_theme_changed)
+
+
+func _apply_theme_colors() -> void:
+	_defuse_button.modulate = GlobalState.scheme.primary
+	$GUI/Screen/BoardGUI/DefuseButtonBackground.modulate = GlobalState.scheme.accent
+
+
+func _on_theme_changed() -> void:
+	_apply_theme_colors()
+	if _board:
+		_board.reapply_theme()
 
 
 func _process(_delta: float) -> void:
