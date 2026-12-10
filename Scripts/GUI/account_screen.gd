@@ -20,6 +20,8 @@ var _mode := Mode.LOGIN
 func _ready() -> void:
 	WebTextInput.attach(_identifier, "Username", "username")
 	WebTextInput.attach(_password, "Password", "current-password")
+	_identifier.text_submitted.connect(_on_identifier_submitted)
+	_password.text_submitted.connect(_on_password_submitted)
 	_submit.pressed.connect(_on_submit)
 	_switch.pressed.connect(_toggle_mode)
 	_back.pressed.connect(_close)
@@ -54,9 +56,30 @@ func _refresh_state() -> void:
 
 
 func _toggle_mode() -> void:
+	if _busy:
+		return
 	_mode = Mode.REGISTER if _mode == Mode.LOGIN else Mode.LOGIN
 	_message.text = ""
 	_refresh_state()
+
+
+func _on_identifier_submitted(_text: String) -> void:
+	if not _busy and _password.visible:
+		_password.grab_focus()
+
+
+func _on_password_submitted(_text: String) -> void:
+	_on_submit()
+
+
+func _set_busy(busy: bool, status_text: String = "") -> void:
+	_busy = busy
+	_submit.disabled = busy
+	_switch.disabled = busy
+	_identifier.editable = not busy
+	_password.editable = not busy
+	if busy and not status_text.is_empty():
+		_message.text = status_text
 
 
 func _on_submit() -> void:
@@ -65,11 +88,11 @@ func _on_submit() -> void:
 	_message.text = ""
 
 	if is_signed_in():
-		_busy = true
-		_submit.disabled = true
+		_set_busy(true, "Logging out…")
 		await Talo.player_auth.logout()
-		_busy = false
-		_submit.disabled = false
+		if not is_inside_tree():
+			return
+		_set_busy(false)
 		_mode = Mode.LOGIN
 		_close()
 		return
@@ -79,16 +102,16 @@ func _on_submit() -> void:
 		_message.text = "Username and password are required."
 		return
 
-	_busy = true
-	_submit.disabled = true
 	var is_register := _mode == Mode.REGISTER
+	_set_busy(true, "Creating account…" if is_register else "Logging in…")
 	var result
 	if is_register:
 		result = await Talo.player_auth.register(identifier, _password.text)
 	else:
 		result = await Talo.player_auth.login(identifier, _password.text)
-	_busy = false
-	_submit.disabled = false
+	if not is_inside_tree():
+		return
+	_set_busy(false)
 
 	if not is_register and result.verification_required:
 		_message.text = "This account requires email verification, which is not supported yet."

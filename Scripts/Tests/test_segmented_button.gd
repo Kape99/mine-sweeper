@@ -14,4 +14,8 @@ func run() -> void:
 	assert_true(seg._buttons[1].button_pressed, "active button is pressed")
 	assert_false(seg._buttons[0].button_pressed, "inactive button is not pressed")
 	assert_eq(seg.get_selected_text(), "Wrap", "selected text updates")
+	seg.set_selected(-1)
+	assert_eq(seg.selected_index, -1, "supports unselected (-1) state")
+	assert_eq(seg.get_selected_text(), "", "unselected state has empty text")
+	assert_false(seg._buttons[0].button_pressed or seg._buttons[1].button_pressed, "no button pressed when unselected")
 	seg.queue_free()

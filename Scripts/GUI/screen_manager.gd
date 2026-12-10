@@ -71,6 +71,8 @@ func pop() -> bool:
 			_show_screen(restored, false)
 			restored.modulate = Color(1, 1, 1, 1)
 			restored.process_mode = Control.PROCESS_MODE_INHERIT
+			if restored.has_method("on_screen_shown"):
+				restored.on_screen_shown()
 		return true
 	var prev_path: String = _history.pop_back()
 	var prev: Control = load(prev_path).instantiate()
@@ -114,6 +116,8 @@ func show_main_menu(main_menu: Control) -> void:
 	_show_screen(main_menu, false)
 	main_menu.modulate = Color(1, 1, 1, 1)
 	main_menu.process_mode = Control.PROCESS_MODE_INHERIT
+	if main_menu.has_method("on_screen_shown"):
+		main_menu.on_screen_shown()
 
 
 ## Pause the game and show the pause overlay.

@@ -73,5 +73,12 @@ func run() -> void:
 	assert_true(not is_instance_valid(lb) or not lb.is_inside_tree(),
 		"Back button closes LeaderboardScreen overlay")
 
+	# Back button on FinalScreen returns cleanly to MainMenu instead of pausing.
+	base._load_game(GlobalState.selected_board, GlobalState.board_cols, GlobalState.board_rows, GlobalState.bomb_percentage, GlobalState.board_wrap, "")
+	base._game_finished(false, 0.0)
+	base._handle_back_button()
+	assert_eq(base._board, null, "Back on FinalScreen frees the finished board")
+	assert_true(sm.get_current_screen() is MainMenu, "Back on FinalScreen returns to MainMenu")
+
 	base.free()
 	BaseBoard.clear_pools()

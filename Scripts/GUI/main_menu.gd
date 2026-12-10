@@ -38,6 +38,7 @@ const DAILY_MAX_MINES: float = 0.20
 @onready var _edges_segmented: SegmentedButton = $CenterContainer/Panel/SettingsCard/SettingsVBox/EdgesPlayRow/EdgesSegmented
 @onready var _difficulty_summary: Label = $CenterContainer/Panel/SettingsCard/SettingsVBox/DifficultySummary
 @onready var _start_button: Button = $CenterContainer/Panel/SettingsCard/SettingsVBox/EdgesPlayRow/StartButton
+@onready var _version_label: Label = $VersionLabel
 
 
 
@@ -51,6 +52,8 @@ func _ready() -> void:
 	visibility_changed.connect(_on_visibility_changed)
 	_sync_from_global_state()
 	_update_account_button()
+	_update_streak_badge()
+	_update_version_label()
 	_connect_signals()
 	_https.timeout = DAILY_TIME_TIMEOUT
 	_update_daily_date_label()
@@ -94,6 +97,13 @@ func _connect_signals() -> void:
 	_edges_segmented.segment_selected.connect(_on_edges_selected)
 
 
+func on_screen_shown() -> void:
+	_sync_from_global_state()
+	_update_account_button()
+	_update_streak_badge()
+	_update_daily_date_label()
+
+
 func _sync_from_global_state() -> void:
 	_sync_segmented_widgets()
 	_update_difficulty_summary()
@@ -104,8 +114,7 @@ func _sync_segmented_widgets() -> void:
 	_board_type_segmented.set_selected(board_display_index if board_display_index >= 0 else 0)
 	var diff: String = GlobalState.get_difficulty()
 	var diff_index: int = DIFFICULTY_CHIPS.find(diff)
-	if diff_index < 0:
-		diff_index = 1  # default Medium
+	# Custom dimensions leave all difficulty preset chips unselected (-1).
 	_difficulty_segmented.set_selected(diff_index)
 
 	var edge_index: int = 1 if GlobalState.board_wrap else 0
@@ -132,7 +141,28 @@ func _on_edges_selected(index: int) -> void:
 
 func _update_difficulty_summary() -> void:
 	var mines: int = max(1, int(round(GlobalState.board_cols * GlobalState.board_rows * GlobalState.bomb_percentage)))
-	_difficulty_summary.text = "%d×%d · %d mines" % [GlobalState.board_cols, GlobalState.board_rows, mines]
+	if GlobalState.get_difficulty() == "Custom":
+		_difficulty_summary.text = "Custom · %d×%d · %d mines" % [GlobalState.board_cols, GlobalState.board_rows, mines]
+	else:
+		_difficulty_summary.text = "%d×%d · %d mines" % [GlobalState.board_cols, GlobalState.board_rows, mines]
+
+
+func _update_streak_badge() -> void:
+	if not is_instance_valid(_streak_badge):
+		return
+	var streak: int = Settings.get_active_daily_streak()
+	_streak_badge.visible = streak > 0
+	if streak > 0:
+		_streak_badge.text = "%d-day streak" % streak
+
+
+func _update_version_label() -> void:
+	if not is_instance_valid(_version_label):
+		return
+	var ver: String = str(ProjectSettings.get_setting("application/config/version", "1.0")).strip_edges()
+	if ver.is_empty():
+		ver = "1.0"
+	_version_label.text = ver if ver.begins_with("v") else "v%s" % ver
 
 
 func _on_start() -> void:
@@ -218,7 +248,7 @@ func _on_talo_identity_changed(_alias: TaloPlayerAlias) -> void:
 
 func _on_visibility_changed() -> void:
 	if visible:
-		_update_account_button()
+		on_screen_shown()
 
 
 func _update_account_button() -> void:

@@ -6,6 +6,21 @@
 [ext_resource type="Texture2D" uid="uid://mf0qlbycjyos" path="res://Asset/Icons/settings.svg" id="4_settings_icon"]
 [ext_resource type="Texture2D" uid="uid://bc4vlf3u73oaf" path="res://Asset/Icons/trophy.svg" id="5_trophy_icon"]
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_streak_pill"]
+content_margin_left = 10.0
+content_margin_top = 3.0
+content_margin_right = 10.0
+content_margin_bottom = 3.0
+bg_color = Color(0.909804, 0.658824, 0.219608, 0.18)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxLine" id="StyleBoxLine_divider"]
+color = Color(0.886275, 0.909804, 0.941176, 1)
+thickness = 1
+
 [node name="MainMenu" type="Control" unique_id=381426663]
 layout_mode = 3
 anchors_preset = 15
@@ -23,16 +38,16 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.835294, 0.870588, 0.913725, 1)
+color = Color(0.91, 0.933, 0.965, 1)
 
 [node name="TopBar" type="HBoxContainer" parent="." unique_id=381426666]
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
-offset_left = 32.0
-offset_top = 32.0
-offset_right = -32.0
-offset_bottom = 72.0
+offset_left = 20.0
+offset_top = 20.0
+offset_right = -20.0
+offset_bottom = 64.0
 grow_horizontal = 2
 alignment = 1
 
@@ -43,14 +58,14 @@ layout_mode = 2
 size_flags_horizontal = 0
 theme_override_constants/h_separation = 6
 theme_override_constants/icon_max_width = 18
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 16
 text = "Account"
 icon = ExtResource("3_account_icon")
 
 [node name="TitleLabel" type="Label" parent="TopBar" unique_id=391426665]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 26
 text = "Mine Sweeper"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -71,12 +86,12 @@ anchor_bottom = 1.0
 offset_left = 16.0
 offset_top = 64.0
 offset_right = -16.0
-offset_bottom = -20.0
+offset_bottom = -24.0
 grow_horizontal = 2
 grow_vertical = 2
 
 [node name="Panel" type="VBoxContainer" parent="CenterContainer" unique_id=815885032]
-custom_minimum_size = Vector2(320, 0)
+custom_minimum_size = Vector2(336, 0)
 layout_mode = 2
 
 [node name="DailyCard" type="PanelContainer" parent="CenterContainer/Panel" unique_id=815885033]
@@ -85,38 +100,41 @@ theme_type_variation = &"DailyCard"
 
 [node name="DailyVBox" type="VBoxContainer" parent="CenterContainer/Panel/DailyCard" unique_id=815885034]
 layout_mode = 2
+theme_override_constants/separation = 10
 alignment = 1
 
 [node name="DailyLabel" type="Label" parent="CenterContainer/Panel/DailyCard/DailyVBox" unique_id=381426665]
 layout_mode = 2
 theme_type_variation = &"InverseLabel"
+theme_override_colors/font_color = Color(1, 1, 1, 0.72)
 theme_override_font_sizes/font_size = 12
-text = "DAILY CHALLENGE · FRI 20 NOV"
-horizontal_alignment = 1
+text = "DAILY CHALLENGE · THU 10 DEC"
 vertical_alignment = 1
 
 [node name="StreakBadge" type="Label" parent="CenterContainer/Panel/DailyCard/DailyVBox" unique_id=815885036]
+visible = false
 layout_mode = 2
-theme_type_variation = &"InverseLabel"
+size_flags_horizontal = 0
+theme_override_colors/font_color = Color(0.909804, 0.658824, 0.219608, 1)
 theme_override_font_sizes/font_size = 12
-text = "4-day streak"
-horizontal_alignment = 1
+theme_override_styles/normal = SubResource("StyleBoxFlat_streak_pill")
+text = "1-day streak"
 vertical_alignment = 1
 
 [node name="DailySummary" type="Label" parent="CenterContainer/Panel/DailyCard/DailyVBox" unique_id=815885037]
 layout_mode = 2
 theme_type_variation = &"InverseLabel"
-theme_override_font_sizes/font_size = 18
-text = "Hex grid · 16×16 · 40 mines"
-horizontal_alignment = 1
+theme_override_font_sizes/font_size = 20
+text = "square grid · 16×16 · 40 mines"
 vertical_alignment = 1
 
 [node name="DailyPlayRow" type="HBoxContainer" parent="CenterContainer/Panel/DailyCard/DailyVBox" unique_id=815885038]
 layout_mode = 2
+theme_override_constants/separation = 10
 alignment = 1
 
 [node name="DailyChallenge" type="Button" parent="CenterContainer/Panel/DailyCard/DailyVBox/DailyPlayRow" unique_id=1459383377]
-custom_minimum_size = Vector2(0, 56)
+custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 18
@@ -125,15 +143,15 @@ text = "PLAY DAILY"
 [node name="HTTPRequest" type="HTTPRequest" parent="CenterContainer/Panel/DailyCard/DailyVBox/DailyPlayRow/DailyChallenge" unique_id=285439928]
 
 [node name="LeaderboardButton" type="Button" parent="CenterContainer/Panel/DailyCard/DailyVBox/DailyPlayRow" unique_id=815885039]
-custom_minimum_size = Vector2(56, 56)
+custom_minimum_size = Vector2(50, 50)
 layout_mode = 2
 theme_type_variation = &"TrophyButton"
-theme_override_constants/icon_max_width = 26
+theme_override_constants/icon_max_width = 24
 icon = ExtResource("5_trophy_icon")
 icon_alignment = 1
 
 [node name="Spacer1" type="Control" parent="CenterContainer/Panel" unique_id=2101306346]
-custom_minimum_size = Vector2(0, 24)
+custom_minimum_size = Vector2(0, 20)
 layout_mode = 2
 
 [node name="SettingsCard" type="PanelContainer" parent="CenterContainer/Panel" unique_id=815885040]
@@ -141,19 +159,21 @@ layout_mode = 2
 
 [node name="SettingsVBox" type="VBoxContainer" parent="CenterContainer/Panel/SettingsCard" unique_id=815885041]
 layout_mode = 2
+theme_override_constants/separation = 12
 
 [node name="BoardTypeSegmented" parent="CenterContainer/Panel/SettingsCard/SettingsVBox" unique_id=957667200 instance=ExtResource("2_segbtn")]
-custom_minimum_size = Vector2(0, 88)
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 segments = PackedStringArray("Hexagon", "Square", "Triangle")
 theme_override_constants/separation = 0
 selected_index = 1
 
-[node name="SpacerBoard" type="Control" parent="CenterContainer/Panel/SettingsCard/SettingsVBox" unique_id=2101306347]
-custom_minimum_size = Vector2(0, 12)
+[node name="Divider1" type="HSeparator" parent="CenterContainer/Panel/SettingsCard/SettingsVBox" unique_id=2101306347]
 layout_mode = 2
+theme_override_styles/separator = SubResource("StyleBoxLine_divider")
 
 [node name="DifficultySegmented" parent="CenterContainer/Panel/SettingsCard/SettingsVBox" unique_id=1241387941 instance=ExtResource("2_segbtn")]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 segments = PackedStringArray("Easy", "Medium", "Hard")
 theme_override_constants/separation = 0
@@ -162,28 +182,28 @@ selected_index = 1
 [node name="DifficultySummary" type="Label" parent="CenterContainer/Panel/SettingsCard/SettingsVBox" unique_id=512919140]
 layout_mode = 2
 theme_type_variation = &"MutedLabel"
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 13
 text = "16×16 · 40 mines"
-horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="SpacerDiff" type="Control" parent="CenterContainer/Panel/SettingsCard/SettingsVBox" unique_id=2101306348]
-custom_minimum_size = Vector2(0, 12)
+[node name="Divider2" type="HSeparator" parent="CenterContainer/Panel/SettingsCard/SettingsVBox" unique_id=2101306348]
 layout_mode = 2
+theme_override_styles/separator = SubResource("StyleBoxLine_divider")
+
+[node name="EdgesLabel" type="Label" parent="CenterContainer/Panel/SettingsCard/SettingsVBox" unique_id=547287248]
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+theme_override_font_sizes/font_size = 11
+text = "EDGES"
+vertical_alignment = 1
 
 [node name="EdgesPlayRow" type="HBoxContainer" parent="CenterContainer/Panel/SettingsCard/SettingsVBox" unique_id=815885042]
 layout_mode = 2
+theme_override_constants/separation = 10
 alignment = 1
 
-[node name="EdgesLabel" type="Label" parent="CenterContainer/Panel/SettingsCard/SettingsVBox/EdgesPlayRow" unique_id=547287248]
-custom_minimum_size = Vector2(48, 0)
-layout_mode = 2
-theme_override_font_sizes/font_size = 12
-text = "EDGES"
-horizontal_alignment = 1
-vertical_alignment = 1
-
 [node name="EdgesSegmented" parent="CenterContainer/Panel/SettingsCard/SettingsVBox/EdgesPlayRow" unique_id=2065904842 instance=ExtResource("2_segbtn")]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 segments = PackedStringArray("Solid", "Wrap")
 size_flags_horizontal = 3
@@ -191,14 +211,14 @@ theme_override_constants/separation = 0
 selected_index = 1
 
 [node name="StartButton" type="Button" parent="CenterContainer/Panel/SettingsCard/SettingsVBox/EdgesPlayRow" unique_id=1594947662]
-custom_minimum_size = Vector2(100, 40)
+custom_minimum_size = Vector2(96, 44)
 layout_mode = 2
 theme_type_variation = &"PlayButton"
 theme_override_font_sizes/font_size = 16
 text = "PLAY"
 
 [node name="Spacer5" type="Control" parent="CenterContainer/Panel" unique_id=2101306350]
-custom_minimum_size = Vector2(0, 10)
+custom_minimum_size = Vector2(0, 8)
 layout_mode = 2
 
 [node name="VersionLabel" type="Label" parent="." unique_id=1400920569]
@@ -208,13 +228,14 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -48.0
+offset_left = -64.0
 offset_top = -24.0
-offset_right = -12.0
+offset_right = -14.0
 offset_bottom = -8.0
 grow_horizontal = 0
 grow_vertical = 0
+theme_type_variation = &"MutedLabel"
 theme_override_font_sizes/font_size = 12
-text = "v1.0"
+text = "v1.1"
 horizontal_alignment = 2
 vertical_alignment = 2

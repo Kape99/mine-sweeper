@@ -164,7 +164,10 @@ func _take_board(board_idx: int, cols: int, rows: int, board_wrap: bool) -> Base
 
 func _game_finished(is_win: bool, _time: float) -> void:
 	_board_gui.stop_timer()
-	_final_screen.game_finished(is_win, _board_gui.elapsed_seconds(), _board.mines, _board.count_defused_mines(), _is_daily)
+	var daily_date: String = str(_game_args[5]) if _is_daily and _game_args.size() > 5 else ""
+	if _is_daily and is_win:
+		Settings.record_daily_win(daily_date)
+	_final_screen.game_finished(is_win, _board_gui.elapsed_seconds(), _board.mines, _board.count_defused_mines(), _is_daily, daily_date)
 	_board_gui.visible = false
 	_final_screen.visible = true
 
@@ -290,6 +293,9 @@ func _handle_back_button() -> void:
 	if current is SettingsMenu:
 		# Back out of Settings to whatever opened it (MainMenu or PauseOverlay).
 		sm.pop()
+	elif _final_screen.visible:
+		# Game already finished — Back returns cleanly to the main menu.
+		_reset()
 	elif _board:
 		# Gameplay is active — toggle pause
 		if current is PauseOverlay:

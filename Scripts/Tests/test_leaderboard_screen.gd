@@ -20,14 +20,30 @@ func run() -> void:
 
 	assert_true(screen._status.visible, "Screen starts with a visible status label")
 	assert_false(screen._retry.visible, "Retry is hidden before any error")
+	assert_true(screen._date_subtitle.text.ends_with("· UTC"), "Date subtitle shows UTC day")
+	assert_eq(
+		LeaderboardScreen.format_utc_subtitle({"weekday": 4, "day": 10, "month": 12}),
+		"Thu 10 Dec · UTC",
+		"UTC subtitle formats weekday, day, and month"
+	)
+	var opts: LeaderboardsAPI.GetEntriesOptions = LeaderboardScreen.build_daily_options("2026-12-10")
+	assert_eq(opts.prop_key, "date", "Daily query filters by date prop")
+	assert_eq(opts.prop_value, "2026-12-10", "Daily query uses the requested UTC date")
 
-	screen._add_row("alice", "125")
-	screen._add_row("bob", "65")
+	screen._add_row("alice", "125", 1, false)
+	screen._add_row("bob", "65", 2, false)
+	screen._add_row("luca", "102", 3, true)
 	await get_tree().process_frame
-	assert_eq(screen._list.get_child_count(), 2, "Two entries are rendered")
+	assert_eq(screen._list.get_child_count(), 3, "Three entries are rendered")
 	var row: Entry = screen._list.get_child(0)
 	assert_eq(row._player_label.text, "alice", "Row shows the player alias")
 	assert_eq(row._score_label.text, "2:05", "Row formats the score as m:ss")
+	assert_true(row._rank_label.visible and row._rank_label.text == "#1", "First row shows #1 rank badge")
+	var me_row: Entry = screen._list.get_child(2)
+	assert_eq(me_row._player_label.text, "luca (You)", "Current player row appends (You)")
+	assert_eq(me_row._rank_label.text, "#3", "Current player row shows #3 rank badge")
+	var me_panel: StyleBoxFlat = me_row.get_theme_stylebox("panel") as StyleBoxFlat
+	assert_eq(me_panel.bg_color, Entry.COLOR_HIGHLIGHT_BG, "Current player row uses highlight background")
 
 	screen._show_error("boom")
 	assert_eq(screen._status.text, "boom", "Error message is displayed")

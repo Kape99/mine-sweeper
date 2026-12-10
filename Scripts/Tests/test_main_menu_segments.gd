@@ -59,4 +59,36 @@ func run() -> void:
 				missing_glyphs.append("%s:U+%04X" % [node.name, cp])
 	assert_eq(missing_glyphs, PackedStringArray(), "All MainMenu text glyphs exist in the active font")
 
+	# Custom board settings leave difficulty chips unselected and show "Custom · ...".
+	var orig_rows: int = GlobalState.board_rows
+	var orig_cols: int = GlobalState.board_cols
+	var orig_bomb: float = GlobalState.bomb_percentage
+	GlobalState.board_cols = 20
+	GlobalState.board_rows = 14
+	GlobalState.bomb_percentage = 0.16
+	menu.on_screen_shown()
+	assert_eq(menu._difficulty_segmented.selected_index, -1, "Custom dimensions leave difficulty chips unselected")
+	assert_true(menu._difficulty_summary.text.begins_with("Custom · 20×14"), "Custom summary prefixes with Custom")
+	GlobalState.board_rows = orig_rows
+	GlobalState.board_cols = orig_cols
+	GlobalState.bomb_percentage = orig_bomb
+
+	# Streak badge reflects persisted daily streak and hides at 0.
+	var orig_streak: int = Settings.daily_streak
+	var orig_date: String = Settings.last_daily_win_date
+	Settings.daily_streak = 0
+	Settings.last_daily_win_date = ""
+	menu.on_screen_shown()
+	assert_false(menu._streak_badge.visible, "Streak badge is hidden when streak is 0")
+	Settings.daily_streak = 3
+	Settings.last_daily_win_date = Time.get_date_string_from_system(true)
+	menu.on_screen_shown()
+	assert_true(menu._streak_badge.visible, "Streak badge is visible when streak > 0")
+	assert_eq(menu._streak_badge.text, "3-day streak", "Streak badge shows active streak count")
+	Settings.daily_streak = orig_streak
+	Settings.last_daily_win_date = orig_date
+
+	# Version label comes from project config.
+	assert_eq(menu._version_label.text, "v1.1", "VersionLabel reflects application/config/version")
+
 	menu.queue_free()

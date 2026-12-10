@@ -10,10 +10,13 @@ signal segment_selected(index: int)
 		segments = value
 		_rebuild()
 
-## Index of the currently selected segment.
+## Index of the currently selected segment, or -1 when no segment is selected.
 @export var selected_index: int = 0:
 	set(value):
-		selected_index = clamp(value, 0, max(0, segments.size() - 1))
+		if value < 0:
+			selected_index = -1
+		else:
+			selected_index = clamp(value, 0, max(0, segments.size() - 1))
 		_update_styles()
 
 ## If true, the widget captures all horizontal space and each segment expands.
@@ -66,8 +69,8 @@ func _update_styles() -> void:
 func _apply_segment_style(btn: Button, active: bool, is_first: bool, is_last: bool) -> void:
 	var accent: Color = GlobalState.scheme.accent if is_instance_valid(GlobalState) else Color.WHITE
 	var text: Color = GlobalState.scheme.hud_text if is_instance_valid(GlobalState) else Color.BLACK
-	var bg: Color = accent if active else accent.darkened(0.35)
-	var fg: Color = text if active else text.darkened(0.55)
+	var bg: Color = accent if not active else accent.darkened(0.15)
+	var fg: Color = Color(text.r, text.g, text.b, 0.85) if not active else text
 	if active and active_bg_override.a >= 0.0:
 		bg = active_bg_override
 	if active and active_text_override.a >= 0.0:
@@ -75,18 +78,16 @@ func _apply_segment_style(btn: Button, active: bool, is_first: bool, is_last: bo
 
 	var style: StyleBoxFlat = StyleBoxFlat.new()
 	style.bg_color = bg
-	style.corner_radius_top_left = 8 if is_first else 0
-	style.corner_radius_bottom_left = 8 if is_first else 0
-	style.corner_radius_top_right = 8 if is_last else 0
-	style.corner_radius_bottom_right = 8 if is_last else 0
-	if active:
-		style.border_width_left = 2
-		style.border_width_top = 2
-		style.border_width_right = 2
-		style.border_width_bottom = 2
-		style.border_color = bg.darkened(0.2)
-	var hover: StyleBoxFlat = _tint_style(style, 0.05)
-	var pressed: StyleBoxFlat = _tint_style(style, -0.05)
+	style.content_margin_left = 10.0
+	style.content_margin_right = 10.0
+	style.content_margin_top = 8.0
+	style.content_margin_bottom = 8.0
+	style.corner_radius_top_left = 10 if (is_first or active) else 0
+	style.corner_radius_bottom_left = 10 if (is_first or active) else 0
+	style.corner_radius_top_right = 10 if (is_last or active) else 0
+	style.corner_radius_bottom_right = 10 if (is_last or active) else 0
+	var hover: StyleBoxFlat = _tint_style(style, 0.06 if active else -0.04)
+	var pressed: StyleBoxFlat = _tint_style(style, -0.06)
 	btn.add_theme_stylebox_override("normal", style)
 	btn.add_theme_stylebox_override("hover", hover)
 	btn.add_theme_stylebox_override("pressed", pressed)
@@ -102,7 +103,7 @@ func _apply_segment_style(btn: Button, active: bool, is_first: bool, is_last: bo
 
 func _tint_style(style: StyleBoxFlat, amount: float) -> StyleBoxFlat:
 	var tinted: StyleBoxFlat = style.duplicate()
-	tinted.bg_color = tinted.bg_color.lightened(amount)
+	tinted.bg_color = tinted.bg_color.lightened(amount) if amount >= 0.0 else tinted.bg_color.darkened(-amount)
 	return tinted
 
 

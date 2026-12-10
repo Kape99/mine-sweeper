@@ -18,6 +18,7 @@ signal continue_requested
 
 const TALO_LEADERBOARD : String = "daily"
 var time = 0;
+var _daily_date: String = ""
 
 func _ready() -> void:
 	%BackToMenu.pressed.connect(_reset)
@@ -44,8 +45,9 @@ func _on_panel_gui_input(event: InputEvent) -> void:
 ## Shows the result of a game. Only the daily challenge has a leaderboard:
 ## its entries are shown win or lose, but a score can only be submitted
 ## after a win. A lost daily can be continued: retried until it's won.
-func game_finished(is_win: bool, _time: int, _mines: int, _defused: int, is_daily: bool = false) -> void:
+func game_finished(is_win: bool, _time: int, _mines: int, _defused: int, is_daily: bool = false, daily_date: String = "") -> void:
 	time = _time
+	_daily_date = daily_date.strip_edges().to_upper() if not daily_date.is_empty() else LeaderboardScreen.current_utc_date()
 	_final_title.text = "Good job!" if is_win else "Oh no!"
 	var time_text: String = BoardGUI.format_time(_time)
 	%Continue.visible = is_daily and not is_win
@@ -82,7 +84,11 @@ func _submit_score() -> void:
 		return
 	_score_submission_pending = false
 	_score_button.disabled = true
-	var result = await Talo.leaderboards.add_entry(TALO_LEADERBOARD, time)
+	_score_status.text = "Submitting score…"
+	var props: Dictionary[String, Variant] = {LeaderboardScreen.DAILY_DATE_PROP_KEY: _daily_date}
+	var result = await Talo.leaderboards.add_entry(TALO_LEADERBOARD, time, props)
+	if not is_inside_tree():
+		return
 	_score_button.disabled = false
 	_score_button.text = "Score submitted" if result.success else "Retry score"
 	_score_status.text = "Score submitted" if result.success else "Score submission failed. Tap to retry."
@@ -99,13 +105,17 @@ func _refresh_leaderboard() -> void:
 	for child in _leaderboard.get_children():
 		child.queue_free()
 
-	var leaderboard = await Talo.leaderboards.get_entries(TALO_LEADERBOARD)
-	if leaderboard == null:  # offline or request failed
+	var options: LeaderboardsAPI.GetEntriesOptions = LeaderboardScreen.build_daily_options(_daily_date)
+	var leaderboard = await Talo.leaderboards.get_entries(TALO_LEADERBOARD, options)
+	if not is_inside_tree() or leaderboard == null:  # closed, offline, or request failed
 		return
 
-	for result in leaderboard.entries:
+	var current_user: String = Talo.current_alias.identifier if AccountScreen.is_signed_in() else ""
+	for i: int in leaderboard.entries.size():
+		var result: TaloLeaderboardEntry = leaderboard.entries[i]
 		var entry_instance: Entry = _entry.instantiate()
 		_leaderboard.add_child(entry_instance)
 		var player_id: String = result.player_alias.identifier if result.player_alias else "Unknown"
 		var score: String = str(int(result.score))
-		entry_instance.set_entry(player_id, score)
+		var is_me: bool = not current_user.is_empty() and player_id == current_user
+		entry_instance.set_entry(player_id, score, i + 1, is_me)

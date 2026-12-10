@@ -33,6 +33,13 @@ var double_tap_window_ms: int:
 		_persist("double_tap_window_ms", double_tap_window_ms)
 
 
+## Consecutive UTC days with a completed daily challenge.
+var daily_streak: int = 0
+
+## UTC date ("YYYY-MM-DD") of the most recent daily challenge win, or empty.
+var last_daily_win_date: String = ""
+
+
 func _ready() -> void:
 	_load()
 
@@ -66,8 +73,61 @@ func _load() -> void:
 	tap_threshold = _config.get_value(CONFIG_SECTION, "tap_threshold", 15.0)
 	long_press_threshold_ms = _config.get_value(CONFIG_SECTION, "long_press_threshold_ms", 400)
 	double_tap_window_ms = _config.get_value(CONFIG_SECTION, "double_tap_window_ms", 350)
+	daily_streak = maxi(0, int(_config.get_value(CONFIG_SECTION, "daily_streak", 0)))
+	last_daily_win_date = str(_config.get_value(CONFIG_SECTION, "last_daily_win_date", ""))
 	_load_menu_state()
 	_migrate(_config.get_value(CONFIG_SECTION, "settings_version", 0))
+
+
+## Records a daily-challenge win on [param utc_date] ("YYYY-MM-DD"),
+## updating [member daily_streak] and persisting to disk. Idempotent for
+## repeated wins on the same UTC date.
+func record_daily_win(utc_date: String) -> int:
+	var date: String = utc_date.strip_edges().to_upper()
+	if date.is_empty():
+		date = Time.get_date_string_from_system(true)
+	if date == last_daily_win_date:
+		return daily_streak
+	if not last_daily_win_date.is_empty() and last_daily_win_date == previous_utc_date(date):
+		daily_streak = maxi(1, daily_streak + 1)
+	else:
+		daily_streak = 1
+	last_daily_win_date = date
+	_config.set_value(CONFIG_SECTION, "daily_streak", daily_streak)
+	_config.set_value(CONFIG_SECTION, "last_daily_win_date", last_daily_win_date)
+	_save()
+	return daily_streak
+
+
+## Active streak count as of [param today_utc] ("YYYY-MM-DD", defaults to
+## today UTC). Returns 0 if the player has no streak or missed yesterday.
+func get_active_daily_streak(today_utc: String = "") -> int:
+	if daily_streak <= 0 or last_daily_win_date.is_empty():
+		return 0
+	var today: String = today_utc.strip_edges().to_upper()
+	if today.is_empty():
+		today = Time.get_date_string_from_system(true)
+	if last_daily_win_date == today or last_daily_win_date == previous_utc_date(today):
+		return daily_streak
+	return 0
+
+
+## Returns the UTC calendar date ("YYYY-MM-DD") immediately before [param date_str].
+static func previous_utc_date(date_str: String) -> String:
+	var parts: PackedStringArray = date_str.strip_edges().split("-")
+	if parts.size() != 3:
+		return ""
+	var dt := {
+		"year": int(parts[0]),
+		"month": int(parts[1]),
+		"day": int(parts[2]),
+		"hour": 12,
+		"minute": 0,
+		"second": 0,
+	}
+	var prev_unix: int = Time.get_unix_time_from_datetime_dict(dt) - 86400
+	var prev: Dictionary = Time.get_datetime_dict_from_unix_time(prev_unix)
+	return "%04d-%02d-%02d" % [int(prev["year"]), int(prev["month"]), int(prev["day"])]
 
 
 ## Persists the current menu selections (board type, difficulty, wrap, seed).

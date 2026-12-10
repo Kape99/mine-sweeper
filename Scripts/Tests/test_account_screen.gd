@@ -34,6 +34,25 @@ func run() -> void:
 	screen._toggle_mode()
 	assert_eq(screen._submit.text, "Log in", "Switching again returns to login")
 
+	# Enter on username moves focus to password; Enter on password submits.
+	screen._identifier.text_submitted.emit("luca")
+	assert_true(screen._password.has_focus(), "Enter on username focuses password field")
+	screen._identifier.text = ""
+	screen._password.text = ""
+	screen._password.text_submitted.emit("")
+	assert_eq(screen._message.text, "Username and password are required.", "Enter on password triggers form validation")
+
+	# Busy state shows loading status and locks inputs/buttons.
+	screen._set_busy(true, "Logging in…")
+	assert_true(screen._submit.disabled and screen._switch.disabled, "Busy state disables submit and switch buttons")
+	assert_false(screen._identifier.editable or screen._password.editable, "Busy state locks text inputs")
+	assert_eq(screen._message.text, "Logging in…", "Busy state displays loading status")
+	screen._toggle_mode()
+	assert_eq(screen._mode, AccountScreen.Mode.LOGIN, "Mode toggle is ignored while busy")
+	screen._set_busy(false)
+	assert_false(screen._submit.disabled or screen._switch.disabled, "Clearing busy re-enables buttons")
+	assert_true(screen._identifier.editable and screen._password.editable, "Clearing busy unlocks text inputs")
+
 	# Use the project's standard primary Button theme, rather than a custom
 	# flat-button variation; this is intentionally easy to style in the scene.
 	assert_false(screen._switch.flat, "Account link uses the standard primary button style")
