@@ -7,6 +7,8 @@ layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1")
 
@@ -30,40 +32,27 @@ grow_vertical = 2
 mouse_filter = 2
 
 [node name="Card" type="PanelContainer" parent="CenterContainer"]
-custom_minimum_size = Vector2(360, 0)
+custom_minimum_size = Vector2(340, 0)
 layout_mode = 2
 
 [node name="Panel" type="VBoxContainer" parent="CenterContainer/Card"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 12
 alignment = 1
 
 [node name="Title" type="Label" parent="CenterContainer/Card/Panel"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
-text = "SETTINGS"
+theme_override_font_sizes/font_size = 26
+text = "Settings"
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="HSeparator" type="HSeparator" parent="CenterContainer/Card/Panel"]
 layout_mode = 2
 
-[node name="AppearanceHeader" type="Label" parent="CenterContainer/Card/Panel"]
-layout_mode = 2
-theme_type_variation = &"MutedLabel"
-theme_override_font_sizes/font_size = 12
-text = "APPEARANCE"
-
-[node name="ThemeGrid" type="GridContainer" parent="CenterContainer/Card/Panel"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/h_separation = 8
-theme_override_constants/v_separation = 8
-columns = 2
-
 [node name="EffectsToggle" type="CheckButton" parent="CenterContainer/Card/Panel"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 34)
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 focus_mode = 0
 button_pressed = true
@@ -72,163 +61,76 @@ text = "Visual effects"
 [node name="HSeparator1" type="HSeparator" parent="CenterContainer/Card/Panel"]
 layout_mode = 2
 
-[node name="TimersHeader" type="Label" parent="CenterContainer/Card/Panel"]
-layout_mode = 2
-theme_type_variation = &"MutedLabel"
-theme_override_font_sizes/font_size = 12
-text = "TIMERS"
-
-[node name="TapRow" type="HBoxContainer" parent="CenterContainer/Card/Panel"]
-layout_mode = 2
-
-[node name="TapLabel" type="Label" parent="CenterContainer/Card/Panel/TapRow"]
-custom_minimum_size = Vector2(110, 34)
-layout_mode = 2
-theme_override_font_sizes/font_size = 14
-text = "Tap threshold"
-vertical_alignment = 1
-
-[node name="TapSlider" type="HSlider" parent="CenterContainer/Card/Panel/TapRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(180, 34)
-layout_mode = 2
-size_flags_horizontal = 3
-min_value = 1.0
-max_value = 100.0
-step = 1.0
-value = 12.0
-
 [node name="LongPressRow" type="HBoxContainer" parent="CenterContainer/Card/Panel"]
 layout_mode = 2
 
 [node name="LongPressLabel" type="Label" parent="CenterContainer/Card/Panel/LongPressRow"]
-custom_minimum_size = Vector2(110, 34)
+custom_minimum_size = Vector2(96, 40)
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
-text = "Long press ms"
+text = "Long press"
 vertical_alignment = 1
 
 [node name="LongPressSlider" type="HSlider" parent="CenterContainer/Card/Panel/LongPressRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(180, 34)
+custom_minimum_size = Vector2(120, 40)
 layout_mode = 2
 size_flags_horizontal = 3
-min_value = 50.0
-max_value = 5000.0
+min_value = 150.0
+max_value = 1200.0
 step = 50.0
-value = 500.0
+value = 400.0
+
+[node name="LongPressValue" type="Label" parent="CenterContainer/Card/Panel/LongPressRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 40)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+theme_override_font_sizes/font_size = 13
+text = "400 ms"
+horizontal_alignment = 2
+vertical_alignment = 1
 
 [node name="DoubleTapRow" type="HBoxContainer" parent="CenterContainer/Card/Panel"]
 layout_mode = 2
 
 [node name="DoubleTapLabel" type="Label" parent="CenterContainer/Card/Panel/DoubleTapRow"]
-custom_minimum_size = Vector2(110, 34)
+custom_minimum_size = Vector2(96, 40)
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
-text = "Double tap ms"
+text = "Double tap"
 vertical_alignment = 1
 
 [node name="DoubleTapSlider" type="HSlider" parent="CenterContainer/Card/Panel/DoubleTapRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(180, 34)
+custom_minimum_size = Vector2(120, 40)
 layout_mode = 2
 size_flags_horizontal = 3
 min_value = 150.0
-max_value = 2000.0
+max_value = 800.0
 step = 50.0
-value = 300.0
+value = 350.0
 
-[node name="HSeparator2" type="HSeparator" parent="CenterContainer/Card/Panel"]
-layout_mode = 2
-
-[node name="DebugHeader" type="Label" parent="CenterContainer/Card/Panel"]
+[node name="DoubleTapValue" type="Label" parent="CenterContainer/Card/Panel/DoubleTapRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 40)
 layout_mode = 2
 theme_type_variation = &"MutedLabel"
-theme_override_font_sizes/font_size = 12
-text = "CUSTOM BOARD"
-
-[node name="RowsRow" type="HBoxContainer" parent="CenterContainer/Card/Panel"]
-layout_mode = 2
-
-[node name="RowsLabel" type="Label" parent="CenterContainer/Card/Panel/RowsRow"]
-custom_minimum_size = Vector2(110, 36)
-layout_mode = 2
-theme_override_font_sizes/font_size = 14
-text = "Rows"
+theme_override_font_sizes/font_size = 13
+text = "350 ms"
+horizontal_alignment = 2
 vertical_alignment = 1
 
-[node name="RowsSpin" type="SpinBox" parent="CenterContainer/Card/Panel/RowsRow"]
+[node name="ResetButton" type="Button" parent="CenterContainer/Card/Panel"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(180, 36)
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
-size_flags_horizontal = 3
-min_value = 5.0
-max_value = 50.0
-value = 16.0
-rounded = true
-
-[node name="ColsRow" type="HBoxContainer" parent="CenterContainer/Card/Panel"]
-layout_mode = 2
-
-[node name="ColsLabel" type="Label" parent="CenterContainer/Card/Panel/ColsRow"]
-custom_minimum_size = Vector2(110, 36)
-layout_mode = 2
-theme_override_font_sizes/font_size = 14
-text = "Cols"
-vertical_alignment = 1
-
-[node name="ColsSpin" type="SpinBox" parent="CenterContainer/Card/Panel/ColsRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(180, 36)
-layout_mode = 2
-size_flags_horizontal = 3
-min_value = 5.0
-max_value = 50.0
-value = 16.0
-rounded = true
-
-[node name="BombsRow" type="HBoxContainer" parent="CenterContainer/Card/Panel"]
-layout_mode = 2
-
-[node name="BombsLabel" type="Label" parent="CenterContainer/Card/Panel/BombsRow"]
-custom_minimum_size = Vector2(110, 36)
-layout_mode = 2
-theme_override_font_sizes/font_size = 14
-text = "Bombs"
-vertical_alignment = 1
-
-[node name="BombsSpin" type="SpinBox" parent="CenterContainer/Card/Panel/BombsRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(180, 36)
-layout_mode = 2
-size_flags_horizontal = 3
-min_value = 1.0
-max_value = 99.0
-value = 16.0
-suffix = "%"
-rounded = true
-
-[node name="SeedRow" type="HBoxContainer" parent="CenterContainer/Card/Panel"]
-layout_mode = 2
-
-[node name="SeedLabel" type="Label" parent="CenterContainer/Card/Panel/SeedRow"]
-custom_minimum_size = Vector2(110, 36)
-layout_mode = 2
-theme_override_font_sizes/font_size = 14
-text = "Seed"
-vertical_alignment = 1
-
-[node name="SeedEdit" type="LineEdit" parent="CenterContainer/Card/Panel/SeedRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(180, 36)
-layout_mode = 2
-size_flags_horizontal = 3
-max_length = 8
-placeholder_text = "random"
+focus_mode = 0
+text = "Reset Defaults"
 
 [node name="BackButton" type="Button" parent="CenterContainer/Card/Panel"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(200, 44)
+custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
-size_flags_horizontal = 4
+focus_mode = 0
 text = "← Back"

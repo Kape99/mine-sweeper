@@ -48,11 +48,11 @@ const SAFE_ZONE_DISTANCE: int = 1
 
 @export_group("Reveal Animation")
 ## Delay (seconds) between each expanding ring during a reveal wave.
-@export_range(0.0, 0.3, 0.005) var reveal_wave_delay: float = 0.075
+@export_range(0.0, 0.3, 0.005) var reveal_wave_delay: float = 0.11
 ## Maximum total duration (seconds) of a safe-cell or chord reveal wave.
-@export_range(0.0, 5.0, 0.05) var max_reveal_duration: float = 1.4
+@export_range(0.0, 5.0, 0.05) var max_reveal_duration: float = 2.0
 ## Maximum total duration (seconds) of the game-over mine reveal wave.
-@export_range(0.0, 5.0, 0.05) var max_mine_reveal_duration: float = 1.8
+@export_range(0.0, 5.0, 0.05) var max_mine_reveal_duration: float = 2.4
 
 @onready var _board_node: Node2D = $Container
 

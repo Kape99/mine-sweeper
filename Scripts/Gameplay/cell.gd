@@ -181,8 +181,12 @@ func _apply_shape_style() -> void:
 			_border_line = Line2D.new()
 			_border_line.closed = true
 			_border_line.antialiased = true
-			_cell_triangle.add_child(_border_line)
+			# Sibling of _cell_triangle (not child) so _cell_triangle.modulate
+			# doesn't darken the border relative to BoardCopyRenderer copies.
+			_cell_triangle.get_parent().add_child(_border_line)
+			_cell_triangle.get_parent().move_child(_border_line, _cell_triangle.get_index() + 1)
 		_border_line.visible = true
+		_border_line.position = _cell_triangle.position + _cell_triangle.offset
 		_border_line.points = rounded
 		_border_line.width = s.cell_border_width
 		_border_line.default_color = s.cell_border_color
@@ -291,27 +295,27 @@ func _play_reveal_animation() -> void:
 		ColorScheme.RevealStyle.POP:
 			_cell_triangle.scale = Vector2(0.84, 0.84)
 			_reveal_tween = create_tween()
-			_reveal_tween.tween_property(_cell_triangle, "scale", Vector2.ONE, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			_reveal_tween.tween_property(_cell_triangle, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		ColorScheme.RevealStyle.SNAP:
 			_cell_triangle.scale = Vector2(1.12, 1.12)
 			_reveal_tween = create_tween()
-			_reveal_tween.tween_property(_cell_triangle, "scale", Vector2.ONE, 0.10).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+			_reveal_tween.tween_property(_cell_triangle, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
 		ColorScheme.RevealStyle.FLOAT:
 			_cell_triangle.scale = Vector2(0.90, 0.90)
 			var target_col: Color = _cell_triangle.modulate
 			_cell_triangle.modulate.a = 0.55
 			_reveal_tween = create_tween().set_parallel(true)
-			_reveal_tween.tween_property(_cell_triangle, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-			_reveal_tween.tween_property(_cell_triangle, "modulate:a", target_col.a, 0.18)
+			_reveal_tween.tween_property(_cell_triangle, "scale", Vector2.ONE, 0.26).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			_reveal_tween.tween_property(_cell_triangle, "modulate:a", target_col.a, 0.26)
 		ColorScheme.RevealStyle.FADE:
 			var target_col: Color = _cell_triangle.modulate
 			_cell_triangle.modulate.a = 0.4
 			_reveal_tween = create_tween()
-			_reveal_tween.tween_property(_cell_triangle, "modulate:a", target_col.a, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			_reveal_tween.tween_property(_cell_triangle, "modulate:a", target_col.a, 0.24).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		ColorScheme.RevealStyle.CALM:
 			_cell_triangle.scale = Vector2(0.95, 0.95)
 			_reveal_tween = create_tween()
-			_reveal_tween.tween_property(_cell_triangle, "scale", Vector2.ONE, 0.14).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			_reveal_tween.tween_property(_cell_triangle, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 
 ## Font size for a cell showing [param count] nearby mines: grows from

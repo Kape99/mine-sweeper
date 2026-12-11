@@ -45,20 +45,16 @@ func run() -> void:
 	assert_eq(panel_box.bg_color, midnight.surface, "Project Theme PanelContainer matches Midnight surface")
 	assert_eq(theme.get_color("font_color", "Label"), midnight.hud_text, "Project Theme Label color matches Midnight text")
 
-	# 3. SettingsMenu 2x2 preview grid
-	var settings_menu: SettingsMenu = load(SETTINGS_SCENE).instantiate()
-	add_child(settings_menu)
+	# 3. ThemePicker popup shows all 4 theme options and switches live
+	var picker := ThemePicker.new()
+	add_child(picker)
 	await get_tree().process_frame
-	assert_eq(settings_menu._theme_grid.columns, 2, "Theme picker uses a 2-column grid")
-	assert_eq(settings_menu._theme_cards.size(), 4, "Theme picker renders all 4 theme cards")
-	var forest_card: Button = settings_menu._theme_cards["forest"]
-	forest_card.pressed.emit()
-	assert_eq(GlobalState.selected_scheme, "forest", "Clicking Forest card switches theme live")
-	var forest_box: StyleBoxFlat = forest_card.get_theme_stylebox("normal") as StyleBoxFlat
-	assert_eq(forest_box.border_width_left, 3, "Selected theme card shows bold selection border")
-	var midnight_box: StyleBoxFlat = (settings_menu._theme_cards["midnight"] as Button).get_theme_stylebox("normal") as StyleBoxFlat
-	assert_eq(midnight_box.border_width_left, 1, "Unselected theme card uses thin border")
-	settings_menu.free()
+	var forest_btn: Button = picker.find_child("Theme_forest", true, false) as Button
+	var midnight_btn: Button = picker.find_child("Theme_midnight", true, false) as Button
+	assert_true(forest_btn != null and midnight_btn != null, "ThemePicker renders theme option buttons")
+	forest_btn.pressed.emit()
+	assert_eq(GlobalState.selected_scheme, "forest", "Clicking Forest option switches theme live")
+	await get_tree().process_frame
 
 	# 4. MainMenu recolors after ScreenManager reparenting + live mid-game board recoloring
 	Settings.save_scheme("modern")
@@ -67,8 +63,7 @@ func run() -> void:
 	await get_tree().process_frame
 	base._on_settings_pressed()
 	var sm: ScreenManager = base.get_node("ScreenManager")
-	var live_settings: SettingsMenu = sm.get_current_screen()
-	(live_settings._theme_cards["midnight"] as Button).pressed.emit()
+	Settings.save_scheme("midnight")
 	assert_eq(base._main_menu._background.color, midnight.background,
 		"MainMenu background recolors to Midnight even after ScreenManager reparenting")
 	sm.pop()

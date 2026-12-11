@@ -48,6 +48,12 @@ func _enter_tree() -> void:
 		return
 	if not GlobalState.theme_changed.is_connected(_apply_theme_colors):
 		GlobalState.theme_changed.connect(_apply_theme_colors)
+	_connect_talo_signals()
+
+
+func _connect_talo_signals() -> void:
+	if Talo.players == null:
+		return
 	if not Talo.players.identified.is_connected(_on_talo_identity_changed):
 		Talo.players.identified.connect(_on_talo_identity_changed)
 	if not Talo.players.identity_cleared.is_connected(_update_account_button):
@@ -58,6 +64,7 @@ func _ready() -> void:
 	_apply_theme_colors()
 	if Engine.is_editor_hint():
 		return
+	_connect_talo_signals()
 	visibility_changed.connect(_on_visibility_changed)
 	_sync_from_global_state()
 	_update_account_button()
@@ -71,10 +78,11 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if GlobalState.theme_changed.is_connected(_apply_theme_colors):
 		GlobalState.theme_changed.disconnect(_apply_theme_colors)
-	if Talo.players.identified.is_connected(_on_talo_identity_changed):
-		Talo.players.identified.disconnect(_on_talo_identity_changed)
-	if Talo.players.identity_cleared.is_connected(_update_account_button):
-		Talo.players.identity_cleared.disconnect(_update_account_button)
+	if Talo.players != null:
+		if Talo.players.identified.is_connected(_on_talo_identity_changed):
+			Talo.players.identified.disconnect(_on_talo_identity_changed)
+		if Talo.players.identity_cleared.is_connected(_update_account_button):
+			Talo.players.identity_cleared.disconnect(_update_account_button)
 
 
 func _apply_theme_colors() -> void:
