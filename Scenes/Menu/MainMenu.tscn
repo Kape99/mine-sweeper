@@ -215,6 +215,21 @@ text = "PLAY"
 custom_minimum_size = Vector2(0, 8)
 layout_mode = 2
 
+[node name="ThemeButton" type="Button" parent="." unique_id=2101306351]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -105.0
+offset_top = -60.0
+offset_right = 105.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 0
+focus_mode = 0
+
 [node name="VersionLabel" type="Label" parent="." unique_id=1400920569]
 layout_mode = 1
 anchors_preset = 3

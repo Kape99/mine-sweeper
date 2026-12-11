@@ -38,6 +38,7 @@ const DAILY_MAX_MINES: float = 0.20
 @onready var _edges_segmented: SegmentedButton = $CenterContainer/Panel/SettingsCard/SettingsVBox/EdgesPlayRow/EdgesSegmented
 @onready var _difficulty_summary: Label = $CenterContainer/Panel/SettingsCard/SettingsVBox/DifficultySummary
 @onready var _start_button: Button = $CenterContainer/Panel/SettingsCard/SettingsVBox/EdgesPlayRow/StartButton
+@onready var _theme_button: Button = $ThemeButton
 @onready var _version_label: Label = $VersionLabel
 
 
@@ -100,10 +101,12 @@ func _apply_theme_colors() -> void:
 
 	_sync_segmented_widgets()
 	_update_difficulty_summary()
+	_refresh_theme_button()
 
 
 func _connect_signals() -> void:
 	_start_button.pressed.connect(_on_start)
+	_theme_button.pressed.connect(_on_theme_button_pressed)
 	_daily_button.pressed.connect(_on_daily)
 	_leaderboard_button.pressed.connect(_on_leaderboard)
 	_settings_button.pressed.connect(_on_settings)
@@ -124,6 +127,7 @@ func on_screen_shown() -> void:
 func _sync_from_global_state() -> void:
 	_sync_segmented_widgets()
 	_update_difficulty_summary()
+	_refresh_theme_button()
 
 
 func _sync_segmented_widgets() -> void:
@@ -295,3 +299,59 @@ func _on_account() -> void:
 
 func _on_settings() -> void:
 	settings_requested.emit()
+
+
+func _on_theme_button_pressed() -> void:
+	var container := get_tree().root.find_child("ScreensContainer", true, false) as Control
+	if not container:
+		return
+	for child: Node in container.get_children():
+		if child is ThemePicker:
+			return
+	container.add_child(ThemePicker.new())
+
+
+func _refresh_theme_button() -> void:
+	if not is_instance_valid(_theme_button):
+		return
+	for child: Node in _theme_button.get_children():
+		child.queue_free()
+
+	var s: ColorScheme = GlobalState.scheme
+	var style: StyleBoxFlat = StyleBoxFlat.new()
+	style.bg_color = s.surface
+	style.set_corner_radius_all(22)
+	style.set_border_width_all(1)
+	style.border_color = s.border
+	style.shadow_color = Color(0.02, 0.04, 0.08, 0.14)
+	style.shadow_size = 8
+	style.shadow_offset = Vector2(0, 3)
+	var hover: StyleBoxFlat = style.duplicate()
+	hover.bg_color = s.surface.lightened(0.06) if s.surface.get_luminance() < 0.5 else s.surface.darkened(0.04)
+	_theme_button.add_theme_stylebox_override("normal", style)
+	_theme_button.add_theme_stylebox_override("hover", hover)
+	_theme_button.add_theme_stylebox_override("pressed", hover)
+	_theme_button.add_theme_stylebox_override("focus", style)
+
+	var pad: MarginContainer = MarginContainer.new()
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pad.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pad.add_theme_constant_override("margin_left", 14)
+	pad.add_theme_constant_override("margin_right", 14)
+	_theme_button.add_child(pad)
+
+	var row: HBoxContainer = HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 10)
+	pad.add_child(row)
+
+	row.add_child(ThemePicker.make_dots_row(ThemePicker.preview_colors(s), s.border, 13))
+
+	var lbl: Label = Label.new()
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lbl.text = s.display_name
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl.add_theme_font_size_override("font_size", 14)
+	lbl.add_theme_color_override("font_color", s.hud_text)
+	row.add_child(lbl)

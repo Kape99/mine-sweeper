@@ -302,7 +302,7 @@ func _handle_back_button() -> void:
 	var screens_container: Control = %ScreensContainer
 	for i: int in range(screens_container.get_child_count() - 1, -1, -1):
 		var child: Node = screens_container.get_child(i)
-		if child is AccountScreen or child is LeaderboardScreen:
+		if child is AccountScreen or child is LeaderboardScreen or child is ThemePicker:
 			child._close()
 			return
 	var sm: ScreenManager = $ScreenManager

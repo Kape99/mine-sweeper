@@ -83,6 +83,21 @@ func run() -> void:
 	board.free()
 	BaseBoard.clear_pools()
 
+	# 6. Bottom ThemeButton on MainMenu opens ThemePicker popup and switches theme
+	var screens := Control.new()
+	screens.name = "ScreensContainer"
+	add_child(screens)
+	var menu: MainMenu = load("res://Scenes/Menu/MainMenu.tscn").instantiate()
+	add_child(menu)
+	await get_tree().process_frame
+	menu._on_theme_button_pressed()
+	assert_eq(screens.get_child_count(), 1, "MainMenu ThemeButton opens one ThemePicker popup")
+	assert_true(screens.get_child(0) is ThemePicker, "Opened popup is ThemePicker")
+	(screens.get_child(0) as ThemePicker)._on_theme_chosen("midnight")
+	assert_eq(GlobalState.selected_scheme, "midnight", "ThemePicker selection updates GlobalState")
+	menu.free()
+	screens.free()
+
 	# Restore original state
 	Settings.effects_enabled = prev_effects
 	GlobalState.selected_scheme = prev_scheme
