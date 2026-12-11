@@ -5,8 +5,6 @@ signal start_requested(board: int, cols: int, rows: int, mine_perc: float, board
 signal settings_requested
 signal wrap_mode_changed(wrap: bool)
 
-const SegmentedButton = preload("res://Scripts/GUI/Widgets/segmented_button.gd")
-
 ## Canonical board indices stay Triangle=0, Square=1, Hexagon=2 because they
 ## are persisted in settings and select entries in Base._board_scenes.
 const BOARD_TYPE_NAMES: PackedStringArray = ["Triangle", "Square", "Hexagon"]
@@ -33,9 +31,20 @@ const DAILY_MAX_MINES: float = 0.20
 @onready var _daily_button: Button = $CenterContainer/Panel/DailyCard/DailyVBox/DailyPlayRow/DailyChallenge
 @onready var _leaderboard_button: Button = $CenterContainer/Panel/DailyCard/DailyVBox/DailyPlayRow/LeaderboardButton
 @onready var _https: HTTPRequest = $CenterContainer/Panel/DailyCard/DailyVBox/DailyPlayRow/DailyChallenge/HTTPRequest
-@onready var _board_type_segmented: SegmentedButton = $CenterContainer/Panel/SettingsCard/SettingsVBox/BoardTypeSegmented
-@onready var _difficulty_segmented: SegmentedButton = $CenterContainer/Panel/SettingsCard/SettingsVBox/DifficultySegmented
-@onready var _edges_segmented: SegmentedButton = $CenterContainer/Panel/SettingsCard/SettingsVBox/EdgesPlayRow/EdgesSegmented
+@onready var _board_type_buttons: Array[Button] = [
+	$CenterContainer/Panel/SettingsCard/SettingsVBox/BoardTypeButtons/HexagonButton,
+	$CenterContainer/Panel/SettingsCard/SettingsVBox/BoardTypeButtons/SquareButton,
+	$CenterContainer/Panel/SettingsCard/SettingsVBox/BoardTypeButtons/TriangleButton,
+]
+@onready var _difficulty_buttons: Array[Button] = [
+	$CenterContainer/Panel/SettingsCard/SettingsVBox/DifficultyButtons/EasyButton,
+	$CenterContainer/Panel/SettingsCard/SettingsVBox/DifficultyButtons/MediumButton,
+	$CenterContainer/Panel/SettingsCard/SettingsVBox/DifficultyButtons/HardButton,
+]
+@onready var _edges_buttons: Array[Button] = [
+	$CenterContainer/Panel/SettingsCard/SettingsVBox/EdgesPlayRow/EdgesButtons/SolidButton,
+	$CenterContainer/Panel/SettingsCard/SettingsVBox/EdgesPlayRow/EdgesButtons/WrapButton,
+]
 @onready var _difficulty_summary: Label = $CenterContainer/Panel/SettingsCard/SettingsVBox/DifficultySummary
 @onready var _start_button: Button = $CenterContainer/Panel/SettingsCard/SettingsVBox/EdgesPlayRow/StartButton
 @onready var _theme_button: Button = $ThemeButton
@@ -89,13 +98,6 @@ func _apply_theme_colors() -> void:
 	var s: ColorScheme = GlobalState.scheme
 	_background.color = s.background
 
-	_board_type_segmented.active_bg_override = s.card_dark
-	_board_type_segmented.active_text_override = s.inverse_text
-	_difficulty_segmented.active_bg_override = s.card_dark
-	_difficulty_segmented.active_text_override = s.inverse_text
-	_edges_segmented.active_bg_override = s.card_dark
-	_edges_segmented.active_text_override = s.inverse_text
-
 	if is_instance_valid(_streak_badge):
 		var pill := StyleBoxFlat.new()
 		pill.bg_color = Color(s.primary.r, s.primary.g, s.primary.b, 0.18)
@@ -107,7 +109,7 @@ func _apply_theme_colors() -> void:
 		_streak_badge.add_theme_stylebox_override("normal", pill)
 		_streak_badge.add_theme_color_override("font_color", s.primary)
 
-	_sync_segmented_widgets()
+	_sync_selection_buttons()
 	_update_difficulty_summary()
 	_refresh_theme_button()
 
@@ -120,9 +122,12 @@ func _connect_signals() -> void:
 	_settings_button.pressed.connect(_on_settings)
 	_account_button.pressed.connect(_on_account)
 	_https.request_completed.connect(_on_request_completed)
-	_board_type_segmented.segment_selected.connect(_on_board_type_selected)
-	_difficulty_segmented.segment_selected.connect(_on_difficulty_selected)
-	_edges_segmented.segment_selected.connect(_on_edges_selected)
+	for i: int in _board_type_buttons.size():
+		_board_type_buttons[i].pressed.connect(_on_board_type_selected.bind(i))
+	for i: int in _difficulty_buttons.size():
+		_difficulty_buttons[i].pressed.connect(_on_difficulty_selected.bind(i))
+	for i: int in _edges_buttons.size():
+		_edges_buttons[i].pressed.connect(_on_edges_selected.bind(i))
 
 
 func on_screen_shown() -> void:
@@ -133,37 +138,69 @@ func on_screen_shown() -> void:
 
 
 func _sync_from_global_state() -> void:
-	_sync_segmented_widgets()
+	_sync_selection_buttons()
 	_update_difficulty_summary()
 	_refresh_theme_button()
 
 
-func _sync_segmented_widgets() -> void:
+func _sync_selection_buttons() -> void:
 	var board_display_index: int = BOARD_TYPE_ORDER.find(GlobalState.selected_board)
-	_board_type_segmented.set_selected(board_display_index if board_display_index >= 0 else 0)
+	_style_button_group(_board_type_buttons, board_display_index if board_display_index >= 0 else 0)
 	var diff: String = GlobalState.get_difficulty()
 	var diff_index: int = DIFFICULTY_CHIPS.find(diff)
-	# Custom dimensions leave all difficulty preset chips unselected (-1).
-	_difficulty_segmented.set_selected(diff_index)
+	# Custom dimensions leave all difficulty preset buttons unselected (-1).
+	_style_button_group(_difficulty_buttons, diff_index)
 
 	var edge_index: int = 1 if GlobalState.board_wrap else 0
-	_edges_segmented.set_selected(edge_index)
+	_style_button_group(_edges_buttons, edge_index)
+
+
+func _style_button_group(buttons: Array[Button], selected_index: int) -> void:
+	var s: ColorScheme = GlobalState.scheme
+	for i: int in buttons.size():
+		var btn: Button = buttons[i]
+		var active: bool = i == selected_index
+		var bg: Color = s.card_dark if active else s.accent
+		var fg: Color = s.inverse_text if active else s.hud_text
+		var style: StyleBoxFlat = StyleBoxFlat.new()
+		style.bg_color = bg
+		style.set_corner_radius_all(10)
+		style.content_margin_left = 8
+		style.content_margin_right = 8
+		style.content_margin_top = 6
+		style.content_margin_bottom = 6
+		var hover: StyleBoxFlat = style.duplicate()
+		hover.bg_color = bg.lightened(0.08) if bg.get_luminance() < 0.5 else bg.darkened(0.05)
+		var pressed: StyleBoxFlat = style.duplicate()
+		pressed.bg_color = bg.darkened(0.08)
+		btn.add_theme_stylebox_override("normal", style)
+		btn.add_theme_stylebox_override("hover", hover)
+		btn.add_theme_stylebox_override("pressed", pressed)
+		btn.add_theme_stylebox_override("disabled", style)
+		btn.add_theme_stylebox_override("focus", style)
+		btn.add_theme_color_override("font_color", fg)
+		btn.add_theme_color_override("font_pressed_color", fg)
+		btn.add_theme_color_override("font_hover_color", fg)
+		btn.add_theme_color_override("font_disabled_color", fg)
 
 func _on_board_type_selected(index: int) -> void:
 	if index < 0 or index >= BOARD_TYPE_ORDER.size():
 		return
 	GlobalState.selected_board = BOARD_TYPE_ORDER[index]
+	_sync_selection_buttons()
 	Settings.save_menu_state()
 
 
 func _on_difficulty_selected(index: int) -> void:
 	GlobalState.apply_difficulty(DIFFICULTY_CHIPS[index])
+	_sync_selection_buttons()
 	_update_difficulty_summary()
 	Settings.save_menu_state()
 
 
 func _on_edges_selected(index: int) -> void:
 	GlobalState.board_wrap = index == 1
+	_sync_selection_buttons()
 	wrap_mode_changed.emit(GlobalState.board_wrap)
 	Settings.save_menu_state()
 
