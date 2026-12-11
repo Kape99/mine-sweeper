@@ -22,17 +22,32 @@ func run() -> void:
 
 	assert_true(screen._identifier.visible, "Login form shows the username field")
 	assert_true(screen._password.visible and screen._password.secret, "Login form shows a masked password field")
+	assert_false(screen._confirm_password.visible, "Confirm password is hidden in login mode")
 	assert_eq(screen._submit.text, "Log in", "Submit starts as Log in")
 	assert_eq(screen._switch.text, "Create an account", "Switch offers registration")
 	assert_false(screen.is_signed_in(), "No account is signed in")
+
+	screen._show_password.button_pressed = true
+	assert_false(screen._password.secret, "Show button reveals password text")
+	assert_eq(screen._show_password.text, "Hide", "Toggle label updates to Hide")
+	screen._show_password.button_pressed = false
+	assert_true(screen._password.secret, "Toggling off re-masks password text")
 
 	screen._toggle_mode()
 	assert_eq(screen._submit.text, "Register", "Switch flips submit to Register")
 	assert_eq(screen._switch.text, "Already have an account? Log in", "Switch flips back to login")
 	assert_eq(screen._title.text, "Create account", "Title follows the mode")
+	assert_true(screen._confirm_password.visible, "Confirm password is shown in register mode")
+
+	screen._identifier.text = "alice"
+	screen._password.text = "secret1"
+	screen._confirm_password.text = "secret2"
+	screen._on_submit()
+	assert_eq(screen._message.text, "Passwords do not match.", "Mismatched passwords are rejected locally")
 
 	screen._toggle_mode()
 	assert_eq(screen._submit.text, "Log in", "Switching again returns to login")
+	assert_false(screen._confirm_password.visible, "Confirm password hides again on login mode")
 
 	# Use the project's standard primary Button theme, rather than a custom
 	# flat-button variation; this is intentionally easy to style in the scene.

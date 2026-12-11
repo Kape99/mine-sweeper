@@ -56,4 +56,29 @@ func run() -> void:
 	assert_false(center.is_defused(), "Center remains explored")
 
 	board.free()
+
+	await _test_large_cascade_finishes_within_cap()
 	BaseBoard.clear_pools()
+
+
+func _test_large_cascade_finishes_within_cap() -> void:
+	# 30x30 with 0 mines = 900 cells; previously 900 * 0.02s = 18s.
+	var board: BaseBoard = load(SQUARE_SCENE).instantiate()
+	add_child(board)
+	board.start_game(30, 30, 0, true)
+
+	var t0: int = Time.get_ticks_msec()
+	board._open_cell(board.board_state[15][15])
+	# Wait slightly longer than max_reveal_duration (0.8s) for all waves to complete.
+	await get_tree().create_timer(board.max_reveal_duration + 0.25).timeout
+	var elapsed_ms: int = Time.get_ticks_msec() - t0
+
+	var explored_count: int = 0
+	for row: int in board.rows:
+		for col: int in board.cols:
+			if board.board_state[row][col].is_explored():
+				explored_count += 1
+	assert_eq(explored_count, 900, "All 900 cells revealed in one bounded wave")
+	assert_true(elapsed_ms < 1500, "900-cell cascade finishes in under 1.5s (took %d ms)" % elapsed_ms)
+
+	board.free()

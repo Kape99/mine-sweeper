@@ -39,8 +39,12 @@ func _on_panel_gui_input(event: InputEvent) -> void:
 ## Shows the result of a game. Only the daily challenge has a leaderboard:
 ## its entries are shown win or lose, but a score can only be submitted
 ## after a win. A lost daily can be continued: retried until it's won.
-func game_finished(is_win: bool, _time: int, _mines: int, _defused: int, is_daily: bool = false) -> void:
+var _daily_date: String = ""
+
+
+func game_finished(is_win: bool, _time: int, _mines: int, _defused: int, is_daily: bool = false, daily_date: String = "") -> void:
 	time = _time
+	_daily_date = daily_date if not daily_date.is_empty() else Time.get_date_string_from_system(true)
 	_final_title.text = "Good job!" if is_win else "Oh no!"
 	var time_text: String = BoardGUI.format_time(_time)
 	%Continue.visible = is_daily and not is_win
@@ -74,7 +78,7 @@ func _submit_score() -> void:
 		return
 	_score_submission_pending = false
 	_score_button.disabled = true
-	var result = await Talo.leaderboards.add_entry(TALO_LEADERBOARD, time)
+	var result = await Talo.leaderboards.add_entry(TALO_LEADERBOARD, time, { "date": _daily_date })
 	_score_button.disabled = false
 	_score_button.text = "Score submitted" if result.success else "Retry score"
 	_score_status.text = "Score submitted" if result.success else "Score submission failed. Tap to retry."
@@ -91,7 +95,10 @@ func _refresh_leaderboard() -> void:
 	for child in _leaderboard.get_children():
 		child.queue_free()
 
-	var leaderboard = await Talo.leaderboards.get_entries(TALO_LEADERBOARD)
+	var opts: LeaderboardsAPI.GetEntriesOptions = LeaderboardsAPI.GetEntriesOptions.new()
+	opts.prop_key = "date"
+	opts.prop_value = _daily_date
+	var leaderboard = await Talo.leaderboards.get_entries(TALO_LEADERBOARD, opts)
 	if leaderboard == null:  # offline or request failed
 		return
 

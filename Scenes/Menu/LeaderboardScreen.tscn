@@ -51,6 +51,42 @@ text = "Daily Leaderboard"
 horizontal_alignment = 1
 vertical_alignment = 1
 
+[node name="DateNav" type="HBoxContainer" parent="CenterContainer/Panel/Margin/VBox"]
+layout_mode = 2
+alignment = 1
+
+[node name="PrevDayButton" type="Button" parent="CenterContainer/Panel/Margin/VBox/DateNav"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 36)
+layout_mode = 2
+focus_mode = 0
+text = "‹"
+
+[node name="DateLabel" type="Label" parent="CenterContainer/Panel/Margin/VBox/DateNav"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 16
+text = "Today"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="NextDayButton" type="Button" parent="CenterContainer/Panel/Margin/VBox/DateNav"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 36)
+layout_mode = 2
+focus_mode = 0
+text = "›"
+
+[node name="DailySummary" type="Label" parent="CenterContainer/Panel/Margin/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+theme_override_font_sizes/font_size = 13
+text = ""
+horizontal_alignment = 1
+vertical_alignment = 1
+
 [node name="HSeparator" type="HSeparator" parent="CenterContainer/Panel/Margin/VBox"]
 layout_mode = 2
 

@@ -1,7 +1,6 @@
 [gd_scene format=3 uid="uid://cktrketomxyd5"]
 
 [ext_resource type="Script" uid="uid://dppekabman6ri" path="res://Scripts/GUI/main_menu.gd" id="1_script"]
-[ext_resource type="PackedScene" uid="uid://40d8vs6qkxb5" path="res://Scenes/Menu/SegmentedButton.tscn" id="2_segbtn"]
 
 [node name="MainMenu" type="Control" unique_id=381426663]
 layout_mode = 3
@@ -134,22 +133,55 @@ layout_mode = 2
 [node name="SettingsVBox" type="VBoxContainer" parent="CenterContainer/Panel/SettingsCard" unique_id=815885041]
 layout_mode = 2
 
-[node name="BoardTypeSegmented" parent="CenterContainer/Panel/SettingsCard/SettingsVBox" unique_id=957667200 instance=ExtResource("2_segbtn")]
-custom_minimum_size = Vector2(0, 88)
+[node name="BoardTypeButtons" type="HBoxContainer" parent="CenterContainer/Panel/SettingsCard/SettingsVBox" unique_id=957667200]
+custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
-segments = PackedStringArray("Hexagon", "Square", "Triangle")
-theme_override_constants/separation = 0
-selected_index = 1
+theme_override_constants/separation = 6
+
+[node name="HexagonButton" type="Button" parent="CenterContainer/Panel/SettingsCard/SettingsVBox/BoardTypeButtons" unique_id=957667201]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Hexagon"
+
+[node name="SquareButton" type="Button" parent="CenterContainer/Panel/SettingsCard/SettingsVBox/BoardTypeButtons" unique_id=957667202]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Square"
+
+[node name="TriangleButton" type="Button" parent="CenterContainer/Panel/SettingsCard/SettingsVBox/BoardTypeButtons" unique_id=957667203]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Triangle"
 
 [node name="SpacerBoard" type="Control" parent="CenterContainer/Panel/SettingsCard/SettingsVBox" unique_id=2101306347]
 custom_minimum_size = Vector2(0, 12)
 layout_mode = 2
 
-[node name="DifficultySegmented" parent="CenterContainer/Panel/SettingsCard/SettingsVBox" unique_id=1241387941 instance=ExtResource("2_segbtn")]
+[node name="DifficultyButtons" type="HBoxContainer" parent="CenterContainer/Panel/SettingsCard/SettingsVBox" unique_id=1241387941]
+custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
-segments = PackedStringArray("Easy", "Medium", "Hard")
-theme_override_constants/separation = 0
-selected_index = 1
+theme_override_constants/separation = 6
+
+[node name="EasyButton" type="Button" parent="CenterContainer/Panel/SettingsCard/SettingsVBox/DifficultyButtons" unique_id=1241387942]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Easy"
+
+[node name="MediumButton" type="Button" parent="CenterContainer/Panel/SettingsCard/SettingsVBox/DifficultyButtons" unique_id=1241387943]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Medium"
+
+[node name="HardButton" type="Button" parent="CenterContainer/Panel/SettingsCard/SettingsVBox/DifficultyButtons" unique_id=1241387944]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Hard"
 
 [node name="DifficultySummary" type="Label" parent="CenterContainer/Panel/SettingsCard/SettingsVBox" unique_id=512919140]
 layout_mode = 2
@@ -175,12 +207,23 @@ text = "EDGES"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="EdgesSegmented" parent="CenterContainer/Panel/SettingsCard/SettingsVBox/EdgesPlayRow" unique_id=2065904842 instance=ExtResource("2_segbtn")]
+[node name="EdgesButtons" type="HBoxContainer" parent="CenterContainer/Panel/SettingsCard/SettingsVBox/EdgesPlayRow" unique_id=2065904842]
+custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
-segments = PackedStringArray("Solid", "Wrap")
 size_flags_horizontal = 3
-theme_override_constants/separation = 0
-selected_index = 1
+theme_override_constants/separation = 6
+
+[node name="SolidButton" type="Button" parent="CenterContainer/Panel/SettingsCard/SettingsVBox/EdgesPlayRow/EdgesButtons" unique_id=2065904843]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Solid"
+
+[node name="WrapButton" type="Button" parent="CenterContainer/Panel/SettingsCard/SettingsVBox/EdgesPlayRow/EdgesButtons" unique_id=2065904844]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Wrap"
 
 [node name="StartButton" type="Button" parent="CenterContainer/Panel/SettingsCard/SettingsVBox/EdgesPlayRow" unique_id=1594947662]
 custom_minimum_size = Vector2(100, 40)

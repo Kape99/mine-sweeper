@@ -19,6 +19,21 @@ func _is_upward_triangle(col: int, row: int) -> bool:
 	return posmod(col + row, 2) == 0
 
 
+func _get_neighbors(cell: CellBase) -> Array[CellBase]:
+	if board_state.is_empty():
+		return []
+	if _wrap_mode and (cols < 5 or rows < 3):
+		return super._get_neighbors(cell)
+	var result: Array[CellBase] = []
+	var origin: Vector2i = cell.coord
+	for neighbor_coord: Vector2i in _tri_neighbors(origin):
+		if _wrap_mode:
+			result.append(board_state[posmod(neighbor_coord.y, rows)][posmod(neighbor_coord.x, cols)])
+		elif neighbor_coord.x >= 0 and neighbor_coord.x < cols and neighbor_coord.y >= 0 and neighbor_coord.y < rows:
+			result.append(board_state[neighbor_coord.y][neighbor_coord.x])
+	return result
+
+
 func _get_nearby_cells(cell: CellBase, distance: int = 1) -> Dictionary:
 	var result: Dictionary = {}
 	var visited: Dictionary = {cell.coord: true}

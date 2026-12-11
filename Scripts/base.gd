@@ -49,6 +49,7 @@ var _game_args: Array = []
 ## Whether the running game is the daily challenge (the only mode with a
 ## leaderboard).
 var _is_daily: bool = false
+var _daily_date: String = ""
 
 ## When [member _carry_timer] is set, the next game's timer counts from
 ## [member _carry_timer_start] ([method Time.get_ticks_msec] time) instead
@@ -164,7 +165,7 @@ func _take_board(board_idx: int, cols: int, rows: int, board_wrap: bool) -> Base
 
 func _game_finished(is_win: bool, _time: float) -> void:
 	_board_gui.stop_timer()
-	_final_screen.game_finished(is_win, _board_gui.elapsed_seconds(), _board.mines, _board.count_defused_mines(), _is_daily)
+	_final_screen.game_finished(is_win, _board_gui.elapsed_seconds(), _board.mines, _board.count_defused_mines(), _is_daily, _daily_date)
 	_board_gui.visible = false
 	_final_screen.visible = true
 
@@ -179,6 +180,7 @@ func _load_game(board: int, cols: int, rows: int, mine_perc: float, board_wrap: 
 	# Remembered so a restart replays this exact game, not the menu's settings.
 	_game_args = [board, cols, rows, mine_perc, board_wrap, board_seed, is_daily]
 	_is_daily = is_daily
+	_daily_date = board_seed if is_daily else ""
 	_board = _take_board(board, cols, rows, board_wrap)
 	var mine_count: int =  maxi(1, roundi(rows * cols * mine_perc))
 

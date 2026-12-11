@@ -5,8 +5,6 @@ signal start_requested(board: int, cols: int, rows: int, mine_perc: float, board
 signal settings_requested
 signal wrap_mode_changed(wrap: bool)
 
-const SegmentedButton = preload("res://Scripts/GUI/Widgets/segmented_button.gd")
-
 ## Canonical board indices stay Triangle=0, Square=1, Hexagon=2 because they
 ## are persisted in settings and select entries in Base._board_scenes.
 const BOARD_TYPE_NAMES: PackedStringArray = ["Triangle", "Square", "Hexagon"]
@@ -33,9 +31,20 @@ const DAILY_MAX_MINES: float = 0.20
 @onready var _daily_button: Button = $CenterContainer/Panel/DailyCard/DailyVBox/DailyPlayRow/DailyChallenge
 @onready var _leaderboard_button: Button = $CenterContainer/Panel/DailyCard/DailyVBox/DailyPlayRow/LeaderboardButton
 @onready var _https: HTTPRequest = $CenterContainer/Panel/DailyCard/DailyVBox/DailyPlayRow/DailyChallenge/HTTPRequest
-@onready var _board_type_segmented: SegmentedButton = $CenterContainer/Panel/SettingsCard/SettingsVBox/BoardTypeSegmented
-@onready var _difficulty_segmented: SegmentedButton = $CenterContainer/Panel/SettingsCard/SettingsVBox/DifficultySegmented
-@onready var _edges_segmented: SegmentedButton = $CenterContainer/Panel/SettingsCard/SettingsVBox/EdgesPlayRow/EdgesSegmented
+@onready var _board_type_buttons: Array[Button] = [
+	$CenterContainer/Panel/SettingsCard/SettingsVBox/BoardTypeButtons/HexagonButton,
+	$CenterContainer/Panel/SettingsCard/SettingsVBox/BoardTypeButtons/SquareButton,
+	$CenterContainer/Panel/SettingsCard/SettingsVBox/BoardTypeButtons/TriangleButton,
+]
+@onready var _difficulty_buttons: Array[Button] = [
+	$CenterContainer/Panel/SettingsCard/SettingsVBox/DifficultyButtons/EasyButton,
+	$CenterContainer/Panel/SettingsCard/SettingsVBox/DifficultyButtons/MediumButton,
+	$CenterContainer/Panel/SettingsCard/SettingsVBox/DifficultyButtons/HardButton,
+]
+@onready var _edges_buttons: Array[Button] = [
+	$CenterContainer/Panel/SettingsCard/SettingsVBox/EdgesPlayRow/EdgesButtons/SolidButton,
+	$CenterContainer/Panel/SettingsCard/SettingsVBox/EdgesPlayRow/EdgesButtons/WrapButton,
+]
 @onready var _difficulty_summary: Label = $CenterContainer/Panel/SettingsCard/SettingsVBox/DifficultySummary
 @onready var _start_button: Button = $CenterContainer/Panel/SettingsCard/SettingsVBox/EdgesPlayRow/StartButton
 
@@ -55,19 +64,7 @@ func _ready() -> void:
 
 func _apply_theme_colors() -> void:
 	_background.color = GlobalState.scheme.background
-
-	var accent: Color = GlobalState.scheme.accent
-	var text: Color = GlobalState.scheme.hud_text
-	var inverse: Color = GlobalState.scheme.inverse_text
-
-	_board_type_segmented.active_bg_override = text
-	_board_type_segmented.active_text_override = inverse
-	_difficulty_segmented.active_bg_override = text
-	_difficulty_segmented.active_text_override = inverse
-	_edges_segmented.active_bg_override = text
-	_edges_segmented.active_text_override = inverse
-
-	_sync_segmented_widgets()
+	_sync_selection_buttons()
 	_update_difficulty_summary()
 
 
@@ -78,43 +75,83 @@ func _connect_signals() -> void:
 	_settings_button.pressed.connect(_on_settings)
 	_account_button.pressed.connect(_on_account)
 	_https.request_completed.connect(_on_request_completed)
-	_board_type_segmented.segment_selected.connect(_on_board_type_selected)
-	_difficulty_segmented.segment_selected.connect(_on_difficulty_selected)
-	_edges_segmented.segment_selected.connect(_on_edges_selected)
+	for i: int in _board_type_buttons.size():
+		_board_type_buttons[i].pressed.connect(_on_board_type_selected.bind(i))
+	for i: int in _difficulty_buttons.size():
+		_difficulty_buttons[i].pressed.connect(_on_difficulty_selected.bind(i))
+	for i: int in _edges_buttons.size():
+		_edges_buttons[i].pressed.connect(_on_edges_selected.bind(i))
 
 
 func _sync_from_global_state() -> void:
-	_sync_segmented_widgets()
+	_sync_selection_buttons()
 	_update_difficulty_summary()
 
 
-func _sync_segmented_widgets() -> void:
+func _sync_selection_buttons() -> void:
 	var board_display_index: int = BOARD_TYPE_ORDER.find(GlobalState.selected_board)
-	_board_type_segmented.set_selected(board_display_index if board_display_index >= 0 else 0)
+	_style_button_group(_board_type_buttons, board_display_index if board_display_index >= 0 else 0)
+
 	var diff: String = GlobalState.get_difficulty()
 	var diff_index: int = DIFFICULTY_CHIPS.find(diff)
 	if diff_index < 0:
 		diff_index = 1  # default Medium
-	_difficulty_segmented.set_selected(diff_index)
+	_style_button_group(_difficulty_buttons, diff_index)
 
 	var edge_index: int = 1 if GlobalState.board_wrap else 0
-	_edges_segmented.set_selected(edge_index)
+	_style_button_group(_edges_buttons, edge_index)
+
+
+func _style_button_group(buttons: Array[Button], selected_index: int) -> void:
+	var active_bg: Color = GlobalState.scheme.hud_text
+	var active_fg: Color = GlobalState.scheme.inverse_text
+	var inactive_bg: Color = GlobalState.scheme.accent
+	var inactive_fg: Color = GlobalState.scheme.hud_text
+
+	for i: int in buttons.size():
+		var btn: Button = buttons[i]
+		var active: bool = i == selected_index
+		var bg: Color = active_bg if active else inactive_bg
+		var fg: Color = active_fg if active else inactive_fg
+		var style: StyleBoxFlat = StyleBoxFlat.new()
+		style.bg_color = bg
+		style.set_corner_radius_all(8)
+		style.content_margin_left = 8
+		style.content_margin_right = 8
+		style.content_margin_top = 6
+		style.content_margin_bottom = 6
+		var hover: StyleBoxFlat = style.duplicate()
+		hover.bg_color = bg.lightened(0.08)
+		var pressed: StyleBoxFlat = style.duplicate()
+		pressed.bg_color = bg.darkened(0.08)
+		btn.add_theme_stylebox_override("normal", style)
+		btn.add_theme_stylebox_override("hover", hover)
+		btn.add_theme_stylebox_override("pressed", pressed)
+		btn.add_theme_stylebox_override("disabled", style)
+		btn.add_theme_stylebox_override("focus", style)
+		btn.add_theme_color_override("font_color", fg)
+		btn.add_theme_color_override("font_pressed_color", fg)
+		btn.add_theme_color_override("font_hover_color", fg)
+		btn.add_theme_color_override("font_disabled_color", fg)
 
 func _on_board_type_selected(index: int) -> void:
 	if index < 0 or index >= BOARD_TYPE_ORDER.size():
 		return
 	GlobalState.selected_board = BOARD_TYPE_ORDER[index]
+	_sync_selection_buttons()
 	Settings.save_menu_state()
 
 
 func _on_difficulty_selected(index: int) -> void:
 	GlobalState.apply_difficulty(DIFFICULTY_CHIPS[index])
+	_sync_selection_buttons()
 	_update_difficulty_summary()
 	Settings.save_menu_state()
 
 
 func _on_edges_selected(index: int) -> void:
 	GlobalState.board_wrap = index == 1
+	_sync_selection_buttons()
 	wrap_mode_changed.emit(GlobalState.board_wrap)
 	Settings.save_menu_state()
 
@@ -177,15 +214,8 @@ func _on_request_completed(result: int, response_code: int, _headers: PackedStri
 ## game only, never stored in [member GlobalState.board_seed], so the menu's
 ## own seed (and the next PLAY) are left as the player set them.
 func _start_daily(date: String) -> void:
-	var daily_seed: String = date.strip_edges().to_upper()
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = absi(daily_seed.hash())
-	var board_wrap: bool = true
-	var selected_board: int = rng.randi_range(0, BOARD_TYPE_NAMES.size() - 1)
-	var board_rows: int = rng.randi_range(DAILY_MIN_SIZE, DAILY_MAX_SIZE)
-	var board_cols: int = rng.randi_range(DAILY_MIN_SIZE, DAILY_MAX_SIZE)
-	var bomb_percentage: float = rng.randf_range(DAILY_MIN_MINES, DAILY_MAX_MINES)
-	start_requested.emit(selected_board, board_cols, board_rows, bomb_percentage, board_wrap, daily_seed, true)
+	var spec: Dictionary = daily_spec_for_date(date)
+	start_requested.emit(spec.board, spec.cols, spec.rows, spec.bomb_percentage, true, spec.seed, true)
 
 
 func _update_daily_date_label() -> void:
@@ -199,18 +229,35 @@ func _update_daily_date_label() -> void:
 func _update_daily_preview() -> void:
 	# Use today's UTC date as the daily seed to preview the same board
 	# the user will play when tapping PLAY DAILY.
-	var date: String = Time.get_date_string_from_system(true)
+	_daily_summary.text = daily_summary_text(Time.get_date_string_from_system(true))
+
+
+## Deterministic daily board configuration for [param date] (YYYY-MM-DD).
+static func daily_spec_for_date(date: String) -> Dictionary:
 	var rng: RandomNumberGenerator = _daily_rng_for_date(date)
 	var selected_board: int = rng.randi_range(0, BOARD_TYPE_NAMES.size() - 1)
 	var board_rows: int = rng.randi_range(DAILY_MIN_SIZE, DAILY_MAX_SIZE)
 	var board_cols: int = rng.randi_range(DAILY_MIN_SIZE, DAILY_MAX_SIZE)
 	var bomb_percentage: float = rng.randf_range(DAILY_MIN_MINES, DAILY_MAX_MINES)
 	var mines: int = max(1, int(round(board_cols * board_rows * bomb_percentage)))
-	var board_name: String = BOARD_TYPE_NAMES[selected_board].to_lower()
-	_daily_summary.text = "%s grid · %d×%d · %d mines" % [board_name, board_cols, board_rows, mines]
+	return {
+		"seed": date.strip_edges().to_upper(),
+		"board": selected_board,
+		"cols": board_cols,
+		"rows": board_rows,
+		"bomb_percentage": bomb_percentage,
+		"mines": mines,
+	}
 
 
-func _daily_rng_for_date(date: String) -> RandomNumberGenerator:
+## Human-readable summary of the daily board for [param date] (YYYY-MM-DD).
+static func daily_summary_text(date: String) -> String:
+	var spec: Dictionary = daily_spec_for_date(date)
+	var board_name: String = BOARD_TYPE_NAMES[spec.board].to_lower()
+	return "%s grid · %d×%d · %d mines" % [board_name, spec.cols, spec.rows, spec.mines]
+
+
+static func _daily_rng_for_date(date: String) -> RandomNumberGenerator:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	var seed_text: String = date.strip_edges().to_upper()
 	# Match GlobalState.get_seed_value() exactly so preview and play use the same RNG sequence.

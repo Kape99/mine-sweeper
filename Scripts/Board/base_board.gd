@@ -12,8 +12,6 @@
 class_name BaseBoard
 extends Control
 
-const REVEAL_DELAY_FACTOR: float = 0.02
-
 const GRID_H_SEPARATION: int = 4
 const GRID_V_SEPARATION: int = 4
 
@@ -45,6 +43,14 @@ const SAFE_ZONE_DISTANCE: int = 1
 @export var mines: int = 10
 
 @export var cells: Array[PackedScene]
+
+@export_group("Reveal Animation")
+## Delay (seconds) between each expanding ring during a reveal wave.
+@export_range(0.0, 0.2, 0.005) var reveal_wave_delay: float = 0.04
+## Maximum total duration (seconds) of a safe-cell or chord reveal wave.
+@export_range(0.0, 5.0, 0.05) var max_reveal_duration: float = 0.8
+## Maximum total duration (seconds) of the game-over mine reveal wave.
+@export_range(0.0, 5.0, 0.05) var max_mine_reveal_duration: float = 1.2
 
 @onready var _board_node: Node2D = $Container
 
@@ -644,7 +650,7 @@ func _sync_display_to_copies(source: CellBase) -> void:
 ## Highlights the neighbors of [param cell] and all their display copies.
 func _highlight_neighbors(cell: CellBase) -> void:
 	_clear_neighbor_highlight()
-	for neighbor: CellBase in _get_nearby_cells(cell).keys():
+	for neighbor: CellBase in _get_neighbors(cell):
 		if neighbor.is_explored():
 			continue
 		neighbor.set_neighbor_highlight(true)
@@ -736,30 +742,48 @@ func _reveal_wrong_defuses() -> void:
 				_sync_display_to_copies(cell)
 
 
+## Animates [param waves] of cells one ring per step, capping the total
+## duration to [param max_duration] so large boards stay snappy and
+## CopyChunks redraw once per ring instead of once per cell.
+func _animate_reveal_waves(waves: Array, max_duration: float, sync_copies: bool = false) -> void:
+	if waves.is_empty():
+		return
+	var step_delay: float = minf(reveal_wave_delay, max_duration / float(waves.size()))
+	var tween: Tween = _create_reveal_tween()
+	for wave: Array in waves:
+		var batch: Array = wave
+		tween.tween_callback(
+			func() -> void:
+				for reveal_cell: CellBase in batch:
+					if is_instance_valid(reveal_cell):
+						reveal_cell.explore()
+						if sync_copies:
+							_sync_display_to_copies(reveal_cell)
+		).set_delay(step_delay)
+
+
 func _reveal_mines_from(origin: CellBase) -> void:
 	var origin_coord: Vector2i = origin.coord
-	var mine_cells: Array[CellBase] = []
+	var buckets: Dictionary = {}
 	for row: int in rows:
+		var board_row: Array = board_state[row]
 		for col: int in cols:
-			var cel: CellBase = board_state[row][col]
+			var cel: CellBase = board_row[col]
 			if cel.is_mine() and not cel.is_explored():
-				mine_cells.append(cel)
-	if mine_cells.is_empty():
+				var dist: int = int(cel.coord.distance_to(origin_coord))
+				if not buckets.has(dist):
+					buckets[dist] = []
+				buckets[dist].append(cel)
+	if buckets.is_empty():
 		return
-	mine_cells.sort_custom(
-		func(a: CellBase, b: CellBase) -> bool:
-			return a.coord.distance_to(origin_coord) < b.coord.distance_to(origin_coord)
-	)
+	var distances: Array = buckets.keys()
+	distances.sort()
+	var waves: Array = []
+	for dist: int in distances:
+		waves.append(buckets[dist])
 	# Game over: stop any pending reveal waves before showing the mines.
 	_kill_active_tweens()
-	var tween: Tween = _create_reveal_tween()
-	for cel: CellBase in mine_cells:
-		var cell: CellBase = cel
-		tween.tween_callback(
-			func():
-				cell.explore()
-				_sync_display_to_copies(cell)
-		).set_delay(REVEAL_DELAY_FACTOR)
+	_animate_reveal_waves(waves, max_mine_reveal_duration, true)
 
 
 func _first_move(starting_cell: CellBase) -> void:
@@ -818,12 +842,12 @@ func _open_cell(logical_cell: CellBase) -> void:
 
 ## Chord reveal: if number of defused neighbors equals cell's nearby count,
 ## reveal all remaining un-explored, un-defused neighbors, including any
-## zero-cascade cells reachable from them. The whole set is animated in a
-## single wave so nested tweens cannot kill each other.
+## zero-cascade cells reachable from them. The whole set is animated in
+## expanding waves so nested tweens cannot kill each other.
 func _chord_reveal(cell: CellBase) -> void:
 	var defused: int = 0
 	var seeds: Array[CellBase] = []
-	for neighbor: CellBase in _get_nearby_cells(cell).keys():
+	for neighbor: CellBase in _get_neighbors(cell):
 		if neighbor.is_defused():
 			defused += 1
 		elif not neighbor.is_explored():
@@ -831,67 +855,50 @@ func _chord_reveal(cell: CellBase) -> void:
 	if defused != cell.nearby or seeds.is_empty():
 		return
 
-	var to_reveal: Array[CellBase] = []
 	var visited: Dictionary = {}
-	var queue: Array[CellBase] = seeds.duplicate()
 	for s: CellBase in seeds:
 		visited[s] = true
-	var head: int = 0
-	while head < queue.size():
-		var current: CellBase = queue[head]
-		head += 1
-		to_reveal.append(current)
-		if current.nearby == 0:
-			for n: CellBase in _get_nearby_cells(current).keys():
+	var waves: Array = [seeds]
+	var current_wave: Array[CellBase] = seeds
+
+	while not current_wave.is_empty():
+		var next_wave: Array[CellBase] = []
+		for current: CellBase in current_wave:
+			if current.nearby != 0:
+				continue
+			for n: CellBase in _get_neighbors(current):
 				if visited.has(n) or n.is_explored() or n.is_defused():
 					continue
 				visited[n] = true
-				queue.append(n)
+				next_wave.append(n)
+		if not next_wave.is_empty():
+			waves.append(next_wave)
+		current_wave = next_wave
 
-	if to_reveal.is_empty():
-		return
-
-	to_reveal.sort_custom(
-		func(a: CellBase, b: CellBase) -> bool:
-			return a.coord.distance_to(cell.coord) < b.coord.distance_to(cell.coord)
-	)
-	var tween: Tween = _create_reveal_tween()
-	for reveal_cell: CellBase in to_reveal:
-		var rc: CellBase = reveal_cell
-		tween.tween_callback(func(): rc.explore()).set_delay(REVEAL_DELAY_FACTOR)
+	_animate_reveal_waves(waves, max_reveal_duration)
 
 
 func _explore_nearby(cell: CellBase) -> void:
 	var visited: Dictionary = {cell: true}
-	var queue: Array[CellBase] = [cell]
-	var to_reveal: Array[CellBase] = []
-	var head: int = 0
+	var current_wave: Array[CellBase] = [cell]
+	var waves: Array = []
 
-	while head < queue.size():
-		var current: CellBase = queue[head]
-		head += 1
-		for neighbor: CellBase in _get_nearby_cells(current).keys():
-			if visited.has(neighbor):
-				continue
-			visited[neighbor] = true
-			to_reveal.append(neighbor)
-			if neighbor.nearby == 0:
-				queue.append(neighbor)
+	while not current_wave.is_empty():
+		var next_wave: Array[CellBase] = []
+		var reveal_wave: Array[CellBase] = []
+		for current: CellBase in current_wave:
+			for neighbor: CellBase in _get_neighbors(current):
+				if visited.has(neighbor) or neighbor.is_explored() or neighbor.is_defused():
+					continue
+				visited[neighbor] = true
+				reveal_wave.append(neighbor)
+				if neighbor.nearby == 0:
+					next_wave.append(neighbor)
+		if not reveal_wave.is_empty():
+			waves.append(reveal_wave)
+		current_wave = next_wave
 
-	if to_reveal.is_empty():
-		return
-
-	to_reveal.sort_custom(
-		func(a: CellBase, b: CellBase) -> bool:
-			return a.coord.distance_to(cell.coord) < b.coord.distance_to(cell.coord)
-	)
-	var tween: Tween = _create_reveal_tween()
-	for neighbor_cell: CellBase in to_reveal:
-		var nc: CellBase = neighbor_cell
-		tween.tween_callback(
-			func():
-				nc.explore()
-		).set_delay(REVEAL_DELAY_FACTOR)
+	_animate_reveal_waves(waves, max_reveal_duration)
 
 
 func _place_mines(cell: CellBase, seed: String) -> void:
@@ -918,7 +925,7 @@ func _place_mines(cell: CellBase, seed: String) -> void:
 		var idx: int = valid_indices[i]
 		var mine_cell: CellBase = board_state[idx / cols][idx % cols]
 		mine_cell.mark_as_mine()
-		for neighbor: CellBase in _get_nearby_cells(mine_cell):
+		for neighbor: CellBase in _get_neighbors(mine_cell):
 			neighbor.increment_nearby()
 
 
@@ -938,6 +945,15 @@ func _get_mine_candidates(first_cell: CellBase) -> Array[int]:
 		if candidates.size() >= mines:
 			break
 	return candidates
+
+
+## Direct neighbors (distance 1) as an Array, avoiding Dictionary allocations
+## in tight BFS loops. Subclasses override this for fast lookups.
+func _get_neighbors(cell: CellBase) -> Array[CellBase]:
+	var result: Array[CellBase] = []
+	for neighbor: CellBase in _get_nearby_cells(cell).keys():
+		result.append(neighbor)
+	return result
 
 
 func _get_nearby_cells(_cell: CellBase, _distance: int = 1) -> Dictionary:

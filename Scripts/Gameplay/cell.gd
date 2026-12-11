@@ -193,9 +193,11 @@ func explore() -> void:
 		set_icon(MINE_ICON, Color.WHITE)
 		cell_exploded.emit(self)
 	else:
-		var text: String = str(nearby) if nearby > 0 else ""
-		_cell_text.add_theme_font_size_override("font_size", number_font_size(nearby))
-		set_display(GlobalState.scheme.revealed, GlobalState.scheme.get_number_color(nearby), null, text)
+		if nearby > 0:
+			_cell_text.add_theme_font_size_override("font_size", number_font_size(nearby))
+			set_display(GlobalState.scheme.revealed, GlobalState.scheme.get_number_color(nearby), null, str(nearby))
+		else:
+			set_display(GlobalState.scheme.revealed, Color.WHITE)
 		cell_explored.emit(self)
 
 

@@ -20,6 +20,33 @@ func run() -> void:
 
 	assert_true(screen._status.visible, "Screen starts with a visible status label")
 	assert_false(screen._retry.visible, "Retry is hidden before any error")
+	assert_true(screen._next_day.disabled, "Next day is disabled on today's leaderboard")
+	assert_true(screen._date_label.text.begins_with("Today"), "Header starts on Today")
+	var today_date: String = screen._selected_date
+	assert_eq(screen._daily_summary.text, MainMenu.daily_summary_text(today_date),
+		"Daily summary matches MainMenu spec for today")
+
+	var opts_today: LeaderboardsAPI.GetEntriesOptions = screen.build_entries_options()
+	assert_eq(opts_today.prop_key, "date", "Query filters by date prop")
+	assert_eq(opts_today.prop_value, today_date, "Query prop_value matches selected date")
+
+	screen._prev_day.pressed.emit()
+	await get_tree().process_frame
+	assert_false(screen._next_day.disabled, "Stepping back enables Next day")
+	assert_true(screen._date_label.text.begins_with("Yesterday"), "Header shows Yesterday after stepping back 1 day")
+	var yesterday_date: String = screen._selected_date
+	assert_eq(screen._daily_summary.text, MainMenu.daily_summary_text(yesterday_date),
+		"Daily summary updates to yesterday's board spec")
+	assert_eq(screen.build_entries_options().prop_value, yesterday_date,
+		"Query prop_value updates to yesterday's date")
+
+	screen._next_day.pressed.emit()
+	await get_tree().process_frame
+	assert_eq(screen._selected_date, today_date, "Stepping forward returns to today")
+	assert_true(screen._next_day.disabled, "Next day is disabled again on today")
+
+	screen.select_date("2099-01-01")
+	assert_eq(screen._selected_date, today_date, "Future dates clamp to today UTC")
 
 	screen._add_row("alice", "125")
 	screen._add_row("bob", "65")
