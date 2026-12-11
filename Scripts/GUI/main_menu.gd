@@ -229,7 +229,10 @@ func _update_daily_date_label() -> void:
 func _update_daily_preview() -> void:
 	# Use today's UTC date as the daily seed to preview the same board
 	# the user will play when tapping PLAY DAILY.
-	var date: String = Time.get_date_string_from_system(true)
+	_daily_summary.text = daily_summary_text(Time.get_date_string_from_system(true))
+
+
+static func daily_summary_text(date: String) -> String:
 	var rng: RandomNumberGenerator = _daily_rng_for_date(date)
 	var selected_board: int = rng.randi_range(0, BOARD_TYPE_NAMES.size() - 1)
 	var board_rows: int = rng.randi_range(DAILY_MIN_SIZE, DAILY_MAX_SIZE)
@@ -237,10 +240,10 @@ func _update_daily_preview() -> void:
 	var bomb_percentage: float = rng.randf_range(DAILY_MIN_MINES, DAILY_MAX_MINES)
 	var mines: int = max(1, int(round(board_cols * board_rows * bomb_percentage)))
 	var board_name: String = BOARD_TYPE_NAMES[selected_board].to_lower()
-	_daily_summary.text = "%s grid · %d×%d · %d mines" % [board_name, board_cols, board_rows, mines]
+	return "%s grid · %d×%d · %d mines" % [board_name, board_cols, board_rows, mines]
 
 
-func _daily_rng_for_date(date: String) -> RandomNumberGenerator:
+static func _daily_rng_for_date(date: String) -> RandomNumberGenerator:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	var seed_text: String = date.strip_edges().to_upper()
 	# Match GlobalState.get_seed_value() exactly so preview and play use the same RNG sequence.
@@ -256,7 +259,9 @@ func _on_leaderboard() -> void:
 	for child: Node in container.get_children():
 		if child is LeaderboardScreen:
 			return
-	container.add_child(load("res://Scenes/Menu/LeaderboardScreen.tscn").instantiate())
+	var lb: LeaderboardScreen = load("res://Scenes/Menu/LeaderboardScreen.tscn").instantiate()
+	lb.play_day_requested.connect(_start_daily)
+	container.add_child(lb)
 
 
 func _on_talo_identity_changed(_alias: TaloPlayerAlias) -> void:

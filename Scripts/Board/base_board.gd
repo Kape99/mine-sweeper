@@ -46,11 +46,20 @@ const SAFE_ZONE_DISTANCE: int = 1
 
 @export var cells: Array[PackedScene]
 
+@export_group("Reveal Animation")
+## Delay (seconds) between each expanding ring during a reveal wave.
+@export_range(0.0, 0.3, 0.005) var reveal_wave_delay: float = 0.075
+## Maximum total duration (seconds) of a safe-cell or chord reveal wave.
+@export_range(0.0, 5.0, 0.05) var max_reveal_duration: float = 1.4
+## Maximum total duration (seconds) of the game-over mine reveal wave.
+@export_range(0.0, 5.0, 0.05) var max_mine_reveal_duration: float = 1.8
+
 @onready var _board_node: Node2D = $Container
 
 signal on_defuse_changed(defuse_value: int)
 signal on_game_started(mines_number: int)
 signal on_game_finished(is_win: bool, time: float)
+signal on_shake_requested(intensity: float, duration: float)
 
 ## Static pool of reusable interactive cells, keyed by scene path.
 static var _cell_pools: Dictionary = {}
@@ -69,6 +78,9 @@ var _tile: Control = null
 
 ## Draws the wrap-mode copies around [member _tile]; null in classic mode.
 var _copy_renderer: BoardCopyRenderer = null
+
+## Lightweight pooled particle burst renderer for reveals, chords, and explosions.
+var _particles: CellParticles = null
 
 ## Tile grid size (per axis, odd) the current copies were built for.
 var _tile_grid_counts: Vector2i = Vector2i.ZERO
@@ -116,6 +128,8 @@ var _build_total: int = 0
 func _ready() -> void:
 	_measure_cell_size()
 	_warm_pools()
+	_particles = CellParticles.new()
+	_board_node.add_child(_particles)
 
 
 ## Pre-creates a pool of reusable interactive cells for each cell variant.
@@ -191,6 +205,8 @@ func get_bounds() -> Rect2:
 
 func clear() -> void:
 	_kill_active_tweens()
+	if _particles:
+		_particles.clear()
 	_explored = 0
 	_defused_count = 0
 	_is_game_started = false
@@ -700,9 +716,18 @@ func _handle_explosion(_cell: CellBase) -> void:
 	if not _is_game_over:
 		_is_game_over = true
 		_reveal_wrong_defuses()
+		_emit_cell_particles(_cell, GlobalState.scheme.danger, 18, 170.0, 4.5)
+		_emit_cell_particles(_cell, GlobalState.scheme.highlight, 10, 120.0, 3.0)
+		on_shake_requested.emit(GlobalState.scheme.shake_intensity, 0.30)
 		on_game_finished.emit(false, 0.0)
 		_reveal_mines_from(_cell)
 		_sync_display_to_copies(_cell)
+
+
+func _emit_cell_particles(cell: CellBase, color: Color, count: int, speed: float = 110.0, size: float = 3.5) -> void:
+	if _particles == null or not is_instance_valid(cell):
+		return
+	_particles.burst(cell.position + _cell_size / 2.0, color, count, speed, size)
 
 
 
@@ -749,30 +774,53 @@ func _reveal_wrong_defuses() -> void:
 				_sync_display_to_copies(cell)
 
 
+## Animates [param waves] of cells one ring per step, capping total duration
+## to [param max_duration] and sampling at most 2 particle bursts per wave so
+## large 50×50 cascades stay smooth.
+func _animate_reveal_waves(waves: Array, max_duration: float, sync_copies: bool = false) -> void:
+	if waves.is_empty():
+		return
+	var step_delay: float = minf(reveal_wave_delay, max_duration / float(waves.size()))
+	var tween: Tween = _create_reveal_tween()
+	for wave: Array in waves:
+		var batch: Array = wave
+		tween.tween_callback(
+			func() -> void:
+				var particle_budget: int = 2
+				for reveal_cell: CellBase in batch:
+					if is_instance_valid(reveal_cell):
+						reveal_cell.explore()
+						if sync_copies:
+							_sync_display_to_copies(reveal_cell)
+						if particle_budget > 0:
+							particle_budget -= 1
+							var col: Color = GlobalState.scheme.danger if sync_copies else GlobalState.scheme.unrevealed
+							_emit_cell_particles(reveal_cell, col, 4, 85.0, 2.8)
+		).set_delay(step_delay)
+
+
 func _reveal_mines_from(origin: CellBase) -> void:
 	var origin_coord: Vector2i = origin.coord
-	var mine_cells: Array[CellBase] = []
+	var buckets: Dictionary = {}
 	for row: int in rows:
+		var board_row: Array = board_state[row]
 		for col: int in cols:
-			var cel: CellBase = board_state[row][col]
+			var cel: CellBase = board_row[col]
 			if cel.is_mine() and not cel.is_explored():
-				mine_cells.append(cel)
-	if mine_cells.is_empty():
+				var dist: int = int(cel.coord.distance_to(origin_coord))
+				if not buckets.has(dist):
+					buckets[dist] = []
+				buckets[dist].append(cel)
+	if buckets.is_empty():
 		return
-	mine_cells.sort_custom(
-		func(a: CellBase, b: CellBase) -> bool:
-			return a.coord.distance_to(origin_coord) < b.coord.distance_to(origin_coord)
-	)
+	var distances: Array = buckets.keys()
+	distances.sort()
+	var waves: Array = []
+	for dist: int in distances:
+		waves.append(buckets[dist])
 	# Game over: stop any pending reveal waves before showing the mines.
 	_kill_active_tweens()
-	var tween: Tween = _create_reveal_tween()
-	for cel: CellBase in mine_cells:
-		var cell: CellBase = cel
-		tween.tween_callback(
-			func():
-				cell.explore()
-				_sync_display_to_copies(cell)
-		).set_delay(REVEAL_DELAY_FACTOR)
+	_animate_reveal_waves(waves, max_mine_reveal_duration, true)
 
 
 func _first_move(starting_cell: CellBase) -> void:
@@ -831,8 +879,8 @@ func _open_cell(logical_cell: CellBase) -> void:
 
 ## Chord reveal: if number of defused neighbors equals cell's nearby count,
 ## reveal all remaining un-explored, un-defused neighbors, including any
-## zero-cascade cells reachable from them. The whole set is animated in a
-## single wave so nested tweens cannot kill each other.
+## zero-cascade cells reachable from them. The whole set is animated in
+## expanding waves so nested tweens cannot kill each other.
 func _chord_reveal(cell: CellBase) -> void:
 	var defused: int = 0
 	var seeds: Array[CellBase] = []
@@ -844,67 +892,55 @@ func _chord_reveal(cell: CellBase) -> void:
 	if defused != cell.nearby or seeds.is_empty():
 		return
 
-	var to_reveal: Array[CellBase] = []
 	var visited: Dictionary = {}
-	var queue: Array[CellBase] = seeds.duplicate()
 	for s: CellBase in seeds:
 		visited[s] = true
-	var head: int = 0
-	while head < queue.size():
-		var current: CellBase = queue[head]
-		head += 1
-		to_reveal.append(current)
-		if current.nearby == 0:
+	var waves: Array = [seeds]
+	var current_wave: Array[CellBase] = seeds
+	var total_cells: int = seeds.size()
+
+	while not current_wave.is_empty():
+		var next_wave: Array[CellBase] = []
+		for current: CellBase in current_wave:
+			if current.nearby != 0:
+				continue
 			for n: CellBase in _get_nearby_cells(current).keys():
 				if visited.has(n) or n.is_explored() or n.is_defused():
 					continue
 				visited[n] = true
-				queue.append(n)
+				next_wave.append(n)
+		if not next_wave.is_empty():
+			waves.append(next_wave)
+			total_cells += next_wave.size()
+		current_wave = next_wave
 
-	if to_reveal.is_empty():
-		return
-
-	to_reveal.sort_custom(
-		func(a: CellBase, b: CellBase) -> bool:
-			return a.coord.distance_to(cell.coord) < b.coord.distance_to(cell.coord)
-	)
-	var tween: Tween = _create_reveal_tween()
-	for reveal_cell: CellBase in to_reveal:
-		var rc: CellBase = reveal_cell
-		tween.tween_callback(func(): rc.explore()).set_delay(REVEAL_DELAY_FACTOR)
+	_emit_cell_particles(cell, GlobalState.scheme.highlight, 10, 120.0, 3.2)
+	if total_cells >= 6:
+		on_shake_requested.emit(GlobalState.scheme.shake_intensity * 0.25, 0.14)
+	_animate_reveal_waves(waves, max_reveal_duration)
 
 
 func _explore_nearby(cell: CellBase) -> void:
 	var visited: Dictionary = {cell: true}
-	var queue: Array[CellBase] = [cell]
-	var to_reveal: Array[CellBase] = []
-	var head: int = 0
+	var current_wave: Array[CellBase] = [cell]
+	var waves: Array = []
 
-	while head < queue.size():
-		var current: CellBase = queue[head]
-		head += 1
-		for neighbor: CellBase in _get_nearby_cells(current).keys():
-			if visited.has(neighbor):
-				continue
-			visited[neighbor] = true
-			to_reveal.append(neighbor)
-			if neighbor.nearby == 0:
-				queue.append(neighbor)
+	while not current_wave.is_empty():
+		var next_wave: Array[CellBase] = []
+		var reveal_wave: Array[CellBase] = []
+		for current: CellBase in current_wave:
+			for neighbor: CellBase in _get_nearby_cells(current).keys():
+				if visited.has(neighbor) or neighbor.is_explored() or neighbor.is_defused():
+					continue
+				visited[neighbor] = true
+				reveal_wave.append(neighbor)
+				if neighbor.nearby == 0:
+					next_wave.append(neighbor)
+		if not reveal_wave.is_empty():
+			waves.append(reveal_wave)
+		current_wave = next_wave
 
-	if to_reveal.is_empty():
-		return
-
-	to_reveal.sort_custom(
-		func(a: CellBase, b: CellBase) -> bool:
-			return a.coord.distance_to(cell.coord) < b.coord.distance_to(cell.coord)
-	)
-	var tween: Tween = _create_reveal_tween()
-	for neighbor_cell: CellBase in to_reveal:
-		var nc: CellBase = neighbor_cell
-		tween.tween_callback(
-			func():
-				nc.explore()
-		).set_delay(REVEAL_DELAY_FACTOR)
+	_animate_reveal_waves(waves, max_reveal_duration)
 
 
 func _place_mines(cell: CellBase, seed: String) -> void:

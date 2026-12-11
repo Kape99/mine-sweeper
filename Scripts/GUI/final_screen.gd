@@ -45,26 +45,36 @@ func _on_panel_gui_input(event: InputEvent) -> void:
 ## Shows the result of a game. Only the daily challenge has a leaderboard:
 ## its entries are shown win or lose, but a score can only be submitted
 ## after a win. A lost daily can be continued: retried until it's won.
+var _is_daily: bool = false
+
+
+func _is_today_daily() -> bool:
+	return _is_daily and _daily_date == LeaderboardScreen.current_utc_date()
+
+
 func game_finished(is_win: bool, _time: int, _mines: int, _defused: int, is_daily: bool = false, daily_date: String = "") -> void:
 	time = _time
+	_is_daily = is_daily
 	_daily_date = daily_date.strip_edges().to_upper() if not daily_date.is_empty() else LeaderboardScreen.current_utc_date()
+	var is_today_daily: bool = _is_today_daily()
 	_final_title.text = "Good job!" if is_win else "Oh no!"
 	var time_text: String = BoardGUI.format_time(_time)
 	%Continue.visible = is_daily and not is_win
-	_leaderboard_box.visible = is_daily and is_win
+	_leaderboard_box.visible = is_today_daily and is_win
 	_leaderboard_scroll.visible = is_daily
 	if is_win:
 		_final_recap.text = "All %d mines found in %s" % [_mines, time_text]
 	else:
 		_final_recap.text = "%d of %d mines found in %s" % [_defused, _mines, time_text]
 	if is_daily:
-		var signed_in := AccountScreen.is_signed_in()
-		_score_button.text = "Retry score" if signed_in else "Sign in to submit"
-		_score_status.text = "Signed in as %s" % Talo.current_alias.identifier if signed_in else "Account required to submit"
 		_refresh_leaderboard()
-		if is_win and signed_in:
-			_score_status.text = "Signed in as %s · submitting score…" % Talo.current_alias.identifier
-			call_deferred("_submit_score")
+		if is_today_daily:
+			var signed_in := AccountScreen.is_signed_in()
+			_score_button.text = "Retry score" if signed_in else "Sign in to submit"
+			_score_status.text = "Signed in as %s" % Talo.current_alias.identifier if signed_in else "Account required to submit"
+			if is_win and signed_in:
+				_score_status.text = "Signed in as %s · submitting score…" % Talo.current_alias.identifier
+				call_deferred("_submit_score")
 
 func _reset() -> void:
 	reset.emit()
@@ -73,6 +83,8 @@ var _score_submission_pending := false
 
 
 func _submit_score() -> void:
+	if not _is_today_daily():
+		return
 	if not AccountScreen.is_signed_in():
 		_score_submission_pending = true
 		var container := get_tree().root.find_child("ScreensContainer", true, false) as Control

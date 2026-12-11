@@ -51,12 +51,40 @@ text = "DAILY LEADERBOARD"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="DateSubtitle" type="Label" parent="CenterContainer/Panel/Margin/VBox"]
+[node name="DateNav" type="HBoxContainer" parent="CenterContainer/Panel/Margin/VBox"]
+layout_mode = 2
+alignment = 1
+
+[node name="PrevDayButton" type="Button" parent="CenterContainer/Panel/Margin/VBox/DateNav"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 36)
+layout_mode = 2
+focus_mode = 0
+text = "‹"
+
+[node name="DateSubtitle" type="Label" parent="CenterContainer/Panel/Margin/VBox/DateNav"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 theme_type_variation = &"MutedLabel"
 theme_override_font_sizes/font_size = 14
 text = "Today · UTC"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="NextDayButton" type="Button" parent="CenterContainer/Panel/Margin/VBox/DateNav"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 36)
+layout_mode = 2
+focus_mode = 0
+text = "›"
+
+[node name="DailySummary" type="Label" parent="CenterContainer/Panel/Margin/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+theme_override_font_sizes/font_size = 13
+text = ""
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -88,6 +116,13 @@ visible = false
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 text = "Retry"
+
+[node name="PlayDayButton" type="Button" parent="CenterContainer/Panel/Margin/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_type_variation = &"PlayButton"
+text = "Play This Day"
 
 [node name="BackButton" type="Button" parent="CenterContainer/Panel/Margin/VBox"]
 unique_name_in_owner = true

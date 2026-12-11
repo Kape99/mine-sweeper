@@ -211,6 +211,7 @@ func _load_game(board: int, cols: int, rows: int, mine_perc: float, board_wrap: 
 	_board.on_game_started.connect(_game_started)
 	_board.on_defuse_changed.connect(_defused_changed)
 	_board.on_game_finished.connect(_game_finished)
+	_board.on_shake_requested.connect(_camera.shake)
 	_board.start_game(cols, rows, mine_count, board_wrap, board_seed)
 
 	_main_menu.visible = false

@@ -32,6 +32,13 @@ var double_tap_window_ms: int:
 		double_tap_window_ms = clampi(v, 150, 2000)
 		_persist("double_tap_window_ms", double_tap_window_ms)
 
+## Whether theme-driven visual effects (reveal animations, particles, screen
+## shake) are enabled. Colors and rounded cell shapes always apply.
+var effects_enabled: bool = true:
+	set(v):
+		effects_enabled = v
+		_persist("effects_enabled", effects_enabled)
+
 
 ## Consecutive UTC days with a completed daily challenge.
 var daily_streak: int = 0
@@ -73,6 +80,7 @@ func _load() -> void:
 	tap_threshold = _config.get_value(CONFIG_SECTION, "tap_threshold", 15.0)
 	long_press_threshold_ms = _config.get_value(CONFIG_SECTION, "long_press_threshold_ms", 400)
 	double_tap_window_ms = _config.get_value(CONFIG_SECTION, "double_tap_window_ms", 350)
+	effects_enabled = _config.get_value(CONFIG_SECTION, "effects_enabled", true)
 	daily_streak = maxi(0, int(_config.get_value(CONFIG_SECTION, "daily_streak", 0)))
 	last_daily_win_date = str(_config.get_value(CONFIG_SECTION, "last_daily_win_date", ""))
 	_load_menu_state()
@@ -179,6 +187,7 @@ func _apply_defaults() -> void:
 	tap_threshold = 15.0
 	long_press_threshold_ms = 400
 	double_tap_window_ms = 350
+	effects_enabled = true
 	_config.set_value(CONFIG_SECTION, "settings_version", SETTINGS_VERSION)
 
 

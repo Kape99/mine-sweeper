@@ -93,24 +93,101 @@ var _pending_tap_time: int = 0
 ## Screen position of the first tap in a potential double-tap sequence.
 var _pending_tap_position: Vector2 = Vector2.ZERO
 
+## Original unrounded fill polygon from the scene, kept for live theme rounding.
+var _base_polygon: PackedVector2Array = PackedVector2Array()
+
+## Optional outline rendered when the active theme sets [member ColorScheme.cell_border_width] > 0.
+var _border_line: Line2D = null
+
+## Active reveal animation tween, killed on reset.
+var _reveal_tween: Tween = null
+
+## Cached rounded polygons keyed by "%s:%.2f" % [scene_file_path, corner_radius].
+static var _rounded_poly_cache: Dictionary = {}
+
 
 func _ready() -> void:
-	_bind_collision_shape()
+	_base_polygon = _cell_triangle.polygon.duplicate()
+	_apply_shape_style()
 	reset_state()
 
 
 ## Resets the cell to its pre-game unknown state. Used by object pools.
 func reset_state() -> void:
+	if _reveal_tween and _reveal_tween.is_valid():
+		_reveal_tween.kill()
+		_reveal_tween = null
 	nearby = 0
 	_cell_state = CellState.UNKNOWN
 	_wrongly_defused = false
 	_touch_pressed = false
 	_long_press_triggered = false
 	_pending_tap_time = 0
+	_cell_triangle.scale = Vector2.ONE
+	_apply_shape_style()
 	set_display(GlobalState.scheme.unrevealed, GlobalState.scheme.flag)
 	_cell_icon.texture = null
 	_cell_text.text = ""
 	_cell_text.remove_theme_font_size_override("font_size")
+
+
+## Procedurally rounds the corners of [param poly] by [param radius] pixels
+## using quadratic Bezier arcs. Returns [param poly] unchanged when radius <= 0.
+static func round_polygon(poly: PackedVector2Array, radius: float, segments: int = 3) -> PackedVector2Array:
+	var n: int = poly.size()
+	if radius <= 0.0 or n < 3:
+		return poly
+	var out: PackedVector2Array = PackedVector2Array()
+	for i: int in n:
+		var prev: Vector2 = poly[(i - 1 + n) % n]
+		var curr: Vector2 = poly[i]
+		var next: Vector2 = poly[(i + 1) % n]
+		var v_prev: Vector2 = prev - curr
+		var v_next: Vector2 = next - curr
+		var len_prev: float = v_prev.length()
+		var len_next: float = v_next.length()
+		var r: float = minf(radius, minf(len_prev, len_next) * 0.45)
+		if r <= 0.01:
+			out.append(curr)
+			continue
+		var p_start: Vector2 = curr + v_prev.normalized() * r
+		var p_end: Vector2 = curr + v_next.normalized() * r
+		for s: int in range(segments + 1):
+			var t: float = float(s) / float(segments)
+			var omt: float = 1.0 - t
+			out.append(omt * omt * p_start + 2.0 * omt * t * curr + t * t * p_end)
+	return out
+
+
+func _apply_shape_style() -> void:
+	if _base_polygon.is_empty():
+		return
+	var s: ColorScheme = GlobalState.scheme
+	var radius: float = maxf(0.0, s.corner_radius)
+	var rounded: PackedVector2Array
+	if radius <= 0.0:
+		rounded = _base_polygon
+	else:
+		var key: String = "%s:%.2f" % [scene_file_path, radius]
+		if not _rounded_poly_cache.has(key):
+			_rounded_poly_cache[key] = round_polygon(_base_polygon, radius)
+		rounded = _rounded_poly_cache[key]
+	if _cell_triangle.polygon != rounded:
+		_cell_triangle.polygon = rounded
+		_bind_collision_shape()
+
+	if s.cell_border_width > 0.0:
+		if _border_line == null:
+			_border_line = Line2D.new()
+			_border_line.closed = true
+			_border_line.antialiased = true
+			_cell_triangle.add_child(_border_line)
+		_border_line.visible = true
+		_border_line.points = rounded
+		_border_line.width = s.cell_border_width
+		_border_line.default_color = s.cell_border_color
+	elif _border_line != null:
+		_border_line.visible = false
 
 
 ## Derives the tap-collision polygon from the visible fill polygon by
@@ -195,10 +272,46 @@ func explore() -> void:
 		set_icon(MINE_ICON, Color.WHITE)
 		cell_exploded.emit(self)
 	else:
-		var text: String = str(nearby) if nearby > 0 else ""
-		_cell_text.add_theme_font_size_override("font_size", number_font_size(nearby))
-		set_display(GlobalState.scheme.revealed, GlobalState.scheme.get_number_color(nearby), null, text)
+		if nearby > 0:
+			_cell_text.add_theme_font_size_override("font_size", number_font_size(nearby))
+			set_display(GlobalState.scheme.revealed, GlobalState.scheme.get_number_color(nearby), null, str(nearby))
+		else:
+			set_display(GlobalState.scheme.revealed, Color.WHITE)
+		_play_reveal_animation()
 		cell_explored.emit(self)
+
+
+func _play_reveal_animation() -> void:
+	if not is_inside_tree() or not Settings.effects_enabled:
+		return
+	if _reveal_tween and _reveal_tween.is_valid():
+		_reveal_tween.kill()
+	var style: ColorScheme.RevealStyle = GlobalState.scheme.reveal_style
+	match style:
+		ColorScheme.RevealStyle.POP:
+			_cell_triangle.scale = Vector2(0.84, 0.84)
+			_reveal_tween = create_tween()
+			_reveal_tween.tween_property(_cell_triangle, "scale", Vector2.ONE, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		ColorScheme.RevealStyle.SNAP:
+			_cell_triangle.scale = Vector2(1.12, 1.12)
+			_reveal_tween = create_tween()
+			_reveal_tween.tween_property(_cell_triangle, "scale", Vector2.ONE, 0.10).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+		ColorScheme.RevealStyle.FLOAT:
+			_cell_triangle.scale = Vector2(0.90, 0.90)
+			var target_col: Color = _cell_triangle.modulate
+			_cell_triangle.modulate.a = 0.55
+			_reveal_tween = create_tween().set_parallel(true)
+			_reveal_tween.tween_property(_cell_triangle, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			_reveal_tween.tween_property(_cell_triangle, "modulate:a", target_col.a, 0.18)
+		ColorScheme.RevealStyle.FADE:
+			var target_col: Color = _cell_triangle.modulate
+			_cell_triangle.modulate.a = 0.4
+			_reveal_tween = create_tween()
+			_reveal_tween.tween_property(_cell_triangle, "modulate:a", target_col.a, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		ColorScheme.RevealStyle.CALM:
+			_cell_triangle.scale = Vector2(0.95, 0.95)
+			_reveal_tween = create_tween()
+			_reveal_tween.tween_property(_cell_triangle, "scale", Vector2.ONE, 0.14).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 
 ## Font size for a cell showing [param count] nearby mines: grows from
@@ -239,6 +352,7 @@ func mark_wrongly_defused() -> void:
 ## Refreshes the cell's visuals from the active [ColorScheme] without changing
 ## its gameplay state. Used when switching themes mid-game.
 func reapply_theme() -> void:
+	_apply_shape_style()
 	var s: ColorScheme = GlobalState.scheme
 	match _cell_state:
 		CellState.UNKNOWN:

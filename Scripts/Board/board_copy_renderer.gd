@@ -157,6 +157,9 @@ func _draw_cell(canvas: CanvasItem, cell: CellBase) -> void:
 	# Cells sit at the same grid position in every copy as in the center tile.
 	canvas.draw_set_transform(cell.position)
 	canvas.draw_colored_polygon(layout.polygon, cell.get_fill_color())
+	var s: ColorScheme = GlobalState.scheme
+	if s.cell_border_width > 0.0 and layout.border_points.size() > 1:
+		canvas.draw_polyline(layout.border_points, s.cell_border_color, s.cell_border_width, true)
 
 	var text: String = cell.get_text()
 	if not text.is_empty():
@@ -212,6 +215,10 @@ func _get_layout(cell: CellBase) -> Dictionary:
 		var layout: Dictionary = cell.get_render_layout()
 		layout.content_xform = layout.content_parent_xform * Transform2D(0.0, _snap(layout.content_position))
 		layout.icon_rect = Rect2(layout.content_xform * _snap(layout.icon_position), layout.icon_size)
+		var border_pts: PackedVector2Array = layout.polygon.duplicate()
+		if not border_pts.is_empty():
+			border_pts.append(border_pts[0])
+		layout.border_points = border_pts
 		_layouts[key] = layout
 	return _layouts[key]
 

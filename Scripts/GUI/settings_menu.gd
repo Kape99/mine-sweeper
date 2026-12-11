@@ -3,6 +3,7 @@ class_name SettingsMenu
 extends Control
 
 @onready var _theme_grid: GridContainer = %ThemeGrid
+@onready var _effects_toggle: CheckButton = %EffectsToggle
 @onready var _rows_spin: SpinBox = %RowsSpin
 @onready var _cols_spin: SpinBox = %ColsSpin
 @onready var _bombs_spin: SpinBox = %BombsSpin
@@ -122,6 +123,7 @@ func _sync_from_settings() -> void:
 	_tap_slider.value = Settings.tap_threshold
 	_long_press_slider.value = Settings.long_press_threshold_ms
 	_double_tap_slider.value = Settings.double_tap_window_ms
+	_effects_toggle.button_pressed = Settings.effects_enabled
 
 	_rows_spin.value = GlobalState.board_rows
 	_cols_spin.value = GlobalState.board_cols
@@ -135,6 +137,7 @@ func _connect_signals() -> void:
 	_tap_slider.value_changed.connect(func(v): Settings.tap_threshold = v)
 	_long_press_slider.value_changed.connect(func(v): Settings.long_press_threshold_ms = int(v))
 	_double_tap_slider.value_changed.connect(func(v): Settings.double_tap_window_ms = int(v))
+	_effects_toggle.toggled.connect(func(v: bool) -> void: Settings.effects_enabled = v)
 
 	_rows_spin.value_changed.connect(_on_dimensions_changed)
 	_cols_spin.value_changed.connect(_on_dimensions_changed)

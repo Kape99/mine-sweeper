@@ -9,6 +9,9 @@ extends Resource
 ## neighbors). Number styling is spread over 1 to this.
 const MAX_COUNT: int = 12
 
+## Reveal animation personality for safe cells.
+enum RevealStyle { POP, SNAP, FLOAT, FADE, CALM }
+
 ## Human-readable name displayed in the theme picker.
 @export var display_name: String = "Modern"
 
@@ -53,6 +56,20 @@ const MAX_COUNT: int = 12
 @export var inverse_text: Color = Color.WHITE
 ## Primary text and icon color drawn on [member surface] and [member background].
 @export var hud_text: Color = Color.BLACK
+
+@export_group("Style & Feel")
+## Procedural corner rounding (px) applied to cell polygons (0 = sharp).
+@export_range(0.0, 12.0, 0.5) var corner_radius: float = 4.0
+## Optional outline width (px) around each cell (0 = no outline).
+@export_range(0.0, 4.0, 0.5) var cell_border_width: float = 0.0
+## Outline color drawn when [member cell_border_width] > 0.
+@export var cell_border_color: Color = Color(0, 0, 0, 0)
+## Reveal animation curve for safe cells.
+@export var reveal_style: RevealStyle = RevealStyle.POP
+## Whether this theme spawns reveal/chord/explosion particles.
+@export var particles_enabled: bool = true
+## Peak camera shake amplitude (px) on mine explosion (0 = no shake).
+@export_range(0.0, 20.0, 0.5) var shake_intensity: float = 8.0
 
 
 ## Color for a revealed cell showing [param count] nearby mines.

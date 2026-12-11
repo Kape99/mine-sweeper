@@ -6,9 +6,12 @@ extends Control
 ## UTC date prop ("date" = "YYYY-MM-DD"); layout lives in
 ## Scenes/Menu/LeaderboardScreen.tscn.
 
+signal play_day_requested(date: String)
+
 const TALO_LEADERBOARD: String = "daily"
 const DAILY_DATE_PROP_KEY: String = "date"
 const ENTRY_SCENE: PackedScene = preload("res://Scenes/Menu/entry.tscn")
+const SECONDS_PER_DAY: int = 86400
 
 const _MONTH_NAMES: PackedStringArray = [
 	"Jan", "Feb", "Mar", "Apr", "May", "Jun",
@@ -17,8 +20,12 @@ const _MONTH_NAMES: PackedStringArray = [
 const _WEEKDAY_NAMES: PackedStringArray = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 
 @onready var _date_subtitle: Label = %DateSubtitle
+@onready var _prev_day: Button = %PrevDayButton
+@onready var _next_day: Button = %NextDayButton
+@onready var _daily_summary: Label = %DailySummary
 @onready var _status: Label = %Status
 @onready var _retry: Button = %RetryButton
+@onready var _play_day: Button = %PlayDayButton
 @onready var _back: Button = %BackButton
 @onready var _list: VBoxContainer = %List
 
@@ -34,12 +41,53 @@ var _loading: bool = false
 func _ready() -> void:
 	if daily_date.is_empty():
 		daily_date = current_utc_date()
-	_date_subtitle.text = format_utc_subtitle(Time.get_datetime_dict_from_system(true))
+	_update_date_header()
 	_back.pressed.connect(_close)
 	_retry.pressed.connect(_load)
+	_play_day.pressed.connect(_on_play_day)
+	_prev_day.pressed.connect(_on_prev_day)
+	_next_day.pressed.connect(_on_next_day)
 	$Background.gui_input.connect(_on_background_gui_input)
 	if auto_load:
 		call_deferred("_load")
+
+
+## Selects [param date_str] ("YYYY-MM-DD", clamped to today UTC), updates the
+## header & daily summary, and reloads entries when [member auto_load] is true.
+func select_date(date_str: String) -> void:
+	var today: String = current_utc_date()
+	var normalized: String = date_str.strip_edges().to_upper()
+	daily_date = today if normalized > today else normalized
+	_update_date_header()
+	if auto_load:
+		_loading = false
+		_load()
+
+
+func _on_prev_day() -> void:
+	select_date(_shift_date(daily_date, -1))
+
+
+func _on_next_day() -> void:
+	select_date(_shift_date(daily_date, 1))
+
+
+func _on_play_day() -> void:
+	play_day_requested.emit(daily_date)
+	_close()
+
+
+func _update_date_header() -> void:
+	var today: String = current_utc_date()
+	var dt: Dictionary = Time.get_datetime_dict_from_datetime_string(daily_date + "T00:00:00", true)
+	_date_subtitle.text = format_utc_subtitle(dt)
+	_next_day.disabled = daily_date >= today
+	_daily_summary.text = MainMenu.daily_summary_text(daily_date)
+
+
+static func _shift_date(date_str: String, days: int) -> String:
+	var unix: int = Time.get_unix_time_from_datetime_string(date_str + "T12:00:00")
+	return Time.get_date_string_from_unix_time(unix + days * SECONDS_PER_DAY)
 
 
 ## Today's UTC date formatted as "YYYY-MM-DD" (matches daily challenge seeds).
@@ -79,17 +127,18 @@ func _load() -> void:
 	_status.text = "Loading scores…"
 	_clear_rows()
 
-	var options: LeaderboardsAPI.GetEntriesOptions = build_daily_options(daily_date)
+	var requested_date: String = daily_date
+	var options: LeaderboardsAPI.GetEntriesOptions = build_daily_options(requested_date)
 	var page: LeaderboardsAPI.EntriesPage = await Talo.leaderboards.get_entries(TALO_LEADERBOARD, options)
 	_loading = false
-	if not is_inside_tree():
-		return  # closed while the request was in flight
+	if not is_inside_tree() or requested_date != daily_date:
+		return  # closed or date changed while the request was in flight
 
 	if page == null:  # offline or request failed
 		_show_error("Couldn't load the leaderboard. Check your connection and try again.")
 		return
 	if page.entries.is_empty():
-		_status.text = "No scores yet today."
+		_status.text = "No scores yet today." if daily_date == current_utc_date() else "No scores for this day."
 		return
 	_status.visible = false
 	var current_user: String = Talo.current_alias.identifier if AccountScreen.is_signed_in() else ""

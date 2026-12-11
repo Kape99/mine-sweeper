@@ -61,6 +61,14 @@ theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 8
 columns = 2
 
+[node name="EffectsToggle" type="CheckButton" parent="CenterContainer/Card/Panel"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+focus_mode = 0
+button_pressed = true
+text = "Visual effects"
+
 [node name="HSeparator1" type="HSeparator" parent="CenterContainer/Card/Panel"]
 layout_mode = 2
 

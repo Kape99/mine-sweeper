@@ -23,6 +23,11 @@ var _touch_points: Dictionary = {}
 ## The view last applied to the viewport (see [method _process]).
 var _applied_view: Array = []
 
+## Screen shake state (applied to [member position], never [member offset]).
+var _shake_strength: float = 0.0
+var _shake_decay: float = 0.0
+var _shake_rng: RandomNumberGenerator = RandomNumberGenerator.new()
+
 
 func _ready() -> void:
 	# Camera2D re-applies its transform every frame, which counts as a
@@ -30,9 +35,28 @@ func _ready() -> void:
 	# project's low-processor mode (redraw only when something changed).
 	# Apply it ourselves, only when the view actually changes.
 	set_process_internal(false)
+	_shake_rng.randomize()
 
 
-func _process(_delta: float) -> void:
+## Triggers a transient camera shake that decays smoothly to [constant Vector2.ZERO].
+## Respects [member Settings.effects_enabled].
+func shake(intensity: float, duration: float = 0.25) -> void:
+	if not Settings.effects_enabled or intensity <= 0.0 or duration <= 0.0:
+		return
+	_shake_strength = maxf(_shake_strength, intensity)
+	_shake_decay = _shake_strength / duration
+
+
+func _process(delta: float) -> void:
+	if _shake_strength > 0.0:
+		_shake_strength = maxf(0.0, _shake_strength - _shake_decay * delta)
+		if _shake_strength > 0.0:
+			position = Vector2(
+				_shake_rng.randf_range(-_shake_strength, _shake_strength),
+				_shake_rng.randf_range(-_shake_strength, _shake_strength)
+			)
+		else:
+			position = Vector2.ZERO
 	if is_processing_internal():
 		set_process_internal(false)  # Camera2D may re-enable it, e.g. on re-entering the tree
 	var view: Array = [offset, zoom, global_position, get_viewport_rect().size, is_current()]
@@ -124,6 +148,8 @@ func set_board_bounds(board_position: Vector2, board_size: Vector2) -> void:
 ## Resets camera offset, zoom, and bounds to default values.
 func reset_view() -> void:
 	offset = Vector2.ZERO
+	position = Vector2.ZERO
+	_shake_strength = 0.0
 	zoom = Vector2.ONE
 	_board_bounds = Rect2()
 

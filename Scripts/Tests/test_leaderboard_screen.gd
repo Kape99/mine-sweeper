@@ -30,6 +30,34 @@ func run() -> void:
 	assert_eq(opts.prop_key, "date", "Daily query filters by date prop")
 	assert_eq(opts.prop_value, "2026-12-10", "Daily query uses the requested UTC date")
 
+	# Past-day navigation, clamping, summary, and Play This Day
+	var today_date: String = screen.daily_date
+	assert_true(screen._next_day.disabled, "Next day is disabled on today's leaderboard")
+	assert_eq(screen._daily_summary.text, MainMenu.daily_summary_text(today_date),
+		"Daily summary matches MainMenu spec for today")
+	screen._prev_day.pressed.emit()
+	await get_tree().process_frame
+	assert_false(screen._next_day.disabled, "Stepping back enables Next day")
+	var yesterday_date: String = screen.daily_date
+	assert_eq(screen._daily_summary.text, MainMenu.daily_summary_text(yesterday_date),
+		"Daily summary updates to yesterday's board spec")
+	screen.select_date("2099-01-01")
+	assert_eq(screen.daily_date, today_date, "Future dates clamp to today UTC")
+	assert_true(screen._next_day.disabled, "Next day is disabled again on today")
+
+	var played_dates: Array[String] = []
+	screen.play_day_requested.connect(func(d: String) -> void: played_dates.append(d))
+	screen.select_date(yesterday_date)
+	screen._play_day.pressed.emit()
+	await get_tree().process_frame
+	assert_eq(played_dates, [yesterday_date] as Array[String], "Play This Day emits selected past date")
+	assert_true(not is_instance_valid(screen) or not screen.is_inside_tree(), "Play This Day closes leaderboard")
+
+	screen = load(SCREEN_SCENE).instantiate()
+	screen.auto_load = false
+	add_child(screen)
+	await get_tree().process_frame
+
 	screen._add_row("alice", "125", 1, false)
 	screen._add_row("bob", "65", 2, false)
 	screen._add_row("luca", "102", 3, true)
