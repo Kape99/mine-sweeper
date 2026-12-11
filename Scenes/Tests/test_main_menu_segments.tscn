@@ -1,6 +1,0 @@
-[gd_scene format=3 uid="uid://bbav3drco0xom"]
-
-[ext_resource type="Script" path="res://Scripts/Tests/test_main_menu_segments.gd" id="1"]
-
-[node name="TestMainMenuSegments" type="Node"]
-script = ExtResource("1")

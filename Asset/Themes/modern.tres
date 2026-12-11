@@ -76,27 +76,6 @@ corner_radius_top_right = 10
 corner_radius_bottom_right = 10
 corner_radius_bottom_left = 10
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_xixrj"]
-bg_color = Color(0.88823533, 0.90313727, 0.9254902, 1)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_vkbh5"]
-bg_color = Color(0.98039216, 0.9843137, 1, 1)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_y2oel"]
-bg_color = Color(0.8382353, 0.85313725, 0.8754902, 1)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
-
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_yvbhv"]
 bg_color = Color(0.40941176, 0.29647058, 0.098823525, 1)
 border_width_left = 2
@@ -159,11 +138,6 @@ PlayButton/colors/icon_pressed_color = Color(1, 1, 1, 1)
 PlayButton/styles/hover = SubResource("StyleBoxFlat_tsrbt")
 PlayButton/styles/normal = SubResource("StyleBoxFlat_172tg")
 PlayButton/styles/pressed = SubResource("StyleBoxFlat_2nuu7")
-SegmentButton/base_type = &"Button"
-SegmentButton/colors/font_color = Color(0.101960786, 0.13333334, 0.1882353, 1)
-SegmentButton/styles/hover = SubResource("StyleBoxFlat_xixrj")
-SegmentButton/styles/normal = SubResource("StyleBoxFlat_vkbh5")
-SegmentButton/styles/pressed = SubResource("StyleBoxFlat_y2oel")
 TrophyButton/base_type = &"Button"
 TrophyButton/colors/font_color = Color(0.9098039, 0.65882355, 0.21960784, 1)
 TrophyButton/colors/icon_focus_color = Color(0.9098039, 0.65882355, 0.21960784, 1)

@@ -159,7 +159,6 @@ mine-sweeper/
 │   │   ├── PauseOverlay.tscn         In-game pause overlay
 │   │   ├── AccountScreen.tscn        Talo login / register / logout overlay
 │   │   ├── LeaderboardScreen.tscn    Daily leaderboard overlay
-│   │   ├── SegmentedButton.tscn      Segmented control widget
 │   │   ├── board_gui.tscn            In-game HUD (mine counter, timer, defuse, pause)
 │   │   ├── final_screen.tscn         End-of-game recap + daily leaderboard/submit
 │   │   └── entry.tscn                Single leaderboard row
@@ -190,9 +189,8 @@ mine-sweeper/
 │   │   ├── account_screen.gd        Talo player auth overlay
 │   │   ├── leaderboard_screen.gd    Daily leaderboard viewer
 │   │   ├── entry.gd                 Leaderboard row formatter
-│   │   ├── web_text_input.gd        Mobile-web text input fallback
-│   │   └── Widgets/
-│   │       └── segmented_button.gd  SegmentedButton widget
+│   │   ├── theme_picker.gd          Bottom theme picker popup
+│   │   └── web_text_input.gd        Mobile-web text input fallback
 │   └── Tests/
 │       ├── test_case.gd             Minimal test-case base class
 │       ├── test_*.gd                One file per suite (see Testing)
@@ -435,12 +433,11 @@ godot --headless --path . Scenes/Tests/test_board_wrapping.tscn
 | `test_final_screen_input.gd` | End-screen leaderboard absorbs scroll/drag/wheel events so the board camera doesn't move behind it |
 | `test_leaderboard_screen.gd` | LeaderboardScreen row rendering, error/retry states, Back dismissal, and MainMenu wiring |
 | `test_long_press_defuse.gd` | Long-press toggles flag on a hidden cell |
-| `test_main_menu_segments.gd` | MainMenu `SegmentedButton` visual order vs. canonical board indices and theme styling |
+| `test_main_menu.gd` | MainMenu button selectors (board type, difficulty, edges), canonical board indices, and theme styling |
 | `test_mine_color_sync.gd` | Exploded mine styling on logical cell and redraw propagation to wrap-mode copies |
 | `test_mine_placement.gd` | Safe zone around first tap, dense-board fallback, and overlapping reveal waves |
 | `test_neighbor_highlight.gd` | Holding a revealed number highlights hidden neighbors and releasing clears them |
 | `test_pause_overlay.gd` | PauseOverlay resume, screen-space transform, Settings back-stack, Restart, Quit, and overlay Back dismissal |
-| `test_segmented_button.gd` | `SegmentedButton` selection, signals, and styling |
 | `test_settings_persistence.gd` | `Settings` version migration stamping |
 | `test_ui_layout.gd` | Full-viewport layout, centering, HUD tap blocking (<10%), and centered board framing |
 
