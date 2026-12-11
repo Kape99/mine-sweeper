@@ -6,11 +6,19 @@
 [ext_resource type="Texture2D" uid="uid://c8b8ytvm6tvf6" path="res://Asset/Icons/flower_button.svg" id="3_n6ckf"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_defuse_circle"]
-bg_color = Color(1, 1, 1, 1)
+bg_color = Color(0.9882353, 0.99215686, 1, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.84, 0.88, 0.94, 1)
 corner_radius_top_left = 40
 corner_radius_top_right = 40
 corner_radius_bottom_right = 40
 corner_radius_bottom_left = 40
+shadow_color = Color(0.08, 0.12, 0.2, 0.18)
+shadow_size = 10
+shadow_offset = Vector2(0, 4)
 
 [node name="BoardGUI" type="Control" unique_id=987156367]
 layout_mode = 3
@@ -64,12 +72,13 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -110.0
-offset_top = 25.0
-offset_right = -66.0
-offset_bottom = 48.0
+offset_left = -60.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = 60.0
 grow_horizontal = 0
 focus_mode = 0
+theme_type_variation = &"PlayButton"
 text = "II"
 
 [node name="ColorRect" type="PanelContainer" parent="." unique_id=214444785]
@@ -77,15 +86,15 @@ layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -76.5
-offset_top = 11.0
-offset_right = 76.5
-offset_bottom = 68.0
+offset_left = -82.0
+offset_top = 14.0
+offset_right = 82.0
+offset_bottom = 62.0
 grow_horizontal = 2
 
 [node name="ScoreBox" type="HBoxContainer" parent="ColorRect" unique_id=779362866]
-modulate = Color(0.960784, 0.909804, 0.717647, 1)
 layout_mode = 2
+theme_override_constants/separation = 8
 alignment = 1
 
 [node name="ScoreTracker" type="Label" parent="ColorRect/ScoreBox" unique_id=1655995937]

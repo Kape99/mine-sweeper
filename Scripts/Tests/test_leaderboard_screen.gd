@@ -48,6 +48,20 @@ func run() -> void:
 	screen.select_date("2099-01-01")
 	assert_eq(screen._selected_date, today_date, "Future dates clamp to today UTC")
 
+	var played_dates: Array[String] = []
+	screen.play_day_requested.connect(func(d: String) -> void: played_dates.append(d))
+	screen.select_date(yesterday_date)
+	screen._play_day.pressed.emit()
+	await get_tree().process_frame
+	assert_eq(played_dates, [yesterday_date] as Array[String], "Play This Day emits selected past date")
+	assert_true(not is_instance_valid(screen) or not screen.is_inside_tree(), "Play This Day closes leaderboard")
+
+	# Re-instantiate for remaining row/error/back checks.
+	screen = load(SCREEN_SCENE).instantiate()
+	screen.auto_load = false
+	add_child(screen)
+	await get_tree().process_frame
+
 	screen._add_row("alice", "125")
 	screen._add_row("bob", "65")
 	await get_tree().process_frame

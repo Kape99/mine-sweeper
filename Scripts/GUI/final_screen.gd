@@ -40,28 +40,38 @@ func _on_panel_gui_input(event: InputEvent) -> void:
 ## its entries are shown win or lose, but a score can only be submitted
 ## after a win. A lost daily can be continued: retried until it's won.
 var _daily_date: String = ""
+var _is_daily: bool = false
+
+
+func _is_today_daily() -> bool:
+	return _is_daily and _daily_date == Time.get_date_string_from_system(true)
 
 
 func game_finished(is_win: bool, _time: int, _mines: int, _defused: int, is_daily: bool = false, daily_date: String = "") -> void:
 	time = _time
+	_is_daily = is_daily
 	_daily_date = daily_date if not daily_date.is_empty() else Time.get_date_string_from_system(true)
+	var is_today_daily: bool = _is_today_daily()
 	_final_title.text = "Good job!" if is_win else "Oh no!"
+	$BlurPanel.modulate.a = 0.0
+	create_tween().tween_property($BlurPanel, "modulate:a", 1.0, 0.18)
 	var time_text: String = BoardGUI.format_time(_time)
 	%Continue.visible = is_daily and not is_win
-	_leaderboard_box.visible = is_daily and is_win
+	_leaderboard_box.visible = is_today_daily and is_win
 	_leaderboard_scroll.visible = is_daily
 	if is_win:
 		_final_recap.text = "All %d mines found in %s" % [_mines, time_text]
 	else:
 		_final_recap.text = "%d of %d mines found in %s" % [_defused, _mines, time_text]
 	if is_daily:
-		var signed_in := Talo.current_alias != null and Talo.current_alias.service == "talo"
-		_score_button.text = "Retry score" if signed_in else "Sign in to submit"
-		_score_status.text = "Signed in as %s" % Talo.current_alias.identifier if signed_in else "Account required to submit"
 		_refresh_leaderboard()
-		if is_win and signed_in:
-			_score_status.text = "Signed in as %s · submitting score…" % Talo.current_alias.identifier
-			call_deferred("_submit_score")
+		if is_today_daily:
+			var signed_in := Talo.current_alias != null and Talo.current_alias.service == "talo"
+			_score_button.text = "Retry score" if signed_in else "Sign in to submit"
+			_score_status.text = "Signed in as %s" % Talo.current_alias.identifier if signed_in else "Account required to submit"
+			if is_win and signed_in:
+				_score_status.text = "Signed in as %s · submitting score…" % Talo.current_alias.identifier
+				call_deferred("_submit_score")
 
 func _reset() -> void:
 	reset.emit()
@@ -70,6 +80,8 @@ var _score_submission_pending := false
 
 
 func _submit_score() -> void:
+	if not _is_today_daily():
+		return
 	if Talo.current_alias == null or Talo.current_alias.service != "talo":
 		_score_submission_pending = true
 		var container := get_tree().root.find_child("ScreensContainer", true, false) as Control

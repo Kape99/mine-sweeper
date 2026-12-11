@@ -109,6 +109,7 @@ func reset_state() -> void:
 	_cell_icon.texture = null
 	_cell_text.text = ""
 	_cell_text.remove_theme_font_size_override("font_size")
+	_cell_triangle.scale = Vector2.ONE
 
 
 ## Derives the tap-collision polygon from the visible fill polygon by
@@ -198,6 +199,9 @@ func explore() -> void:
 			set_display(GlobalState.scheme.revealed, GlobalState.scheme.get_number_color(nearby), null, str(nearby))
 		else:
 			set_display(GlobalState.scheme.revealed, Color.WHITE)
+		if is_inside_tree():
+			_cell_triangle.scale = Vector2(0.86, 0.86)
+			create_tween().tween_property(_cell_triangle, "scale", Vector2.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		cell_explored.emit(self)
 
 
@@ -233,6 +237,23 @@ func set_display(bg_color: Color, content_color: Color, icon: Texture2D = null, 
 func mark_wrongly_defused() -> void:
 	if _cell_state == CellState.DEFUSED and not is_mine():
 		set_icon(FLAG_ICON, GlobalState.scheme.danger)
+
+
+## Re-applies the active [ColorScheme] to this cell without changing its state.
+func refresh_theme() -> void:
+	match _cell_state:
+		CellState.DEFUSED:
+			set_display(GlobalState.scheme.unrevealed, GlobalState.scheme.flag, FLAG_ICON)
+		CellState.EXPLORED:
+			if is_mine():
+				set_display(GlobalState.scheme.danger, Color.WHITE)
+				set_icon(MINE_ICON, Color.WHITE)
+			elif nearby > 0:
+				set_display(GlobalState.scheme.revealed, GlobalState.scheme.get_number_color(nearby), null, str(nearby))
+			else:
+				set_display(GlobalState.scheme.revealed, Color.WHITE)
+		_:
+			set_display(GlobalState.scheme.unrevealed, GlobalState.scheme.flag)
 
 
 ## Temporarily highlights this cell as a neighbor of a held revealed cell.

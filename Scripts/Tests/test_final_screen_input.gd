@@ -84,6 +84,18 @@ func run() -> void:
 	await _frames(2)
 	assert_eq(camera.offset, start_offset, "Mouse-dragging the leaderboard doesn't pan the board")
 
+	# Past daily wins must not show score submission or submit scores.
+	final_screen.game_finished(true, 45, 10, 10, true, "2020-01-01")
+	assert_false(final_screen._leaderboard_box.visible, "Past daily hides score submission box")
+	assert_true(final_screen._leaderboard_scroll.visible, "Past daily still shows that day's leaderboard")
+	assert_false(final_screen._is_today_daily(), "Past daily is not treated as today's daily")
+
+	# Today's daily win shows score submission.
+	var today_utc: String = Time.get_date_string_from_system(true)
+	final_screen.game_finished(true, 45, 10, 10, true, today_utc)
+	assert_true(final_screen._leaderboard_box.visible, "Today's daily win shows score submission box")
+	assert_true(final_screen._is_today_daily(), "Today's daily is recognized as today's daily")
+
 	base.free()
 	BaseBoard.clear_pools()
 

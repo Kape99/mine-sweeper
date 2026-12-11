@@ -34,6 +34,8 @@ func _ready() -> void:
 	$Background.gui_input.connect(_on_background_gui_input)
 	Talo.players.identified.connect(_on_identified)
 	_refresh_state()
+	$CenterContainer/Panel.modulate.a = 0.0
+	create_tween().tween_property($CenterContainer/Panel, "modulate:a", 1.0, 0.16)
 
 
 func _exit_tree() -> void:

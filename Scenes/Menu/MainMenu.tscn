@@ -25,11 +25,12 @@ color = Color(0.835294, 0.870588, 0.913725, 1)
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
-offset_left = 32.0
-offset_top = 32.0
-offset_right = -32.0
-offset_bottom = 72.0
+offset_left = 24.0
+offset_top = 24.0
+offset_right = -24.0
+offset_bottom = 68.0
 grow_horizontal = 2
+theme_override_constants/separation = 8
 alignment = 1
 
 [node name="AccountButton" type="Button" parent="TopBar" unique_id=381426667]
@@ -44,9 +45,17 @@ text = "👤"
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 24
-text = "Mine Sweeper"
+text = "Minesweeper"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="HelpButton" type="Button" parent="TopBar" unique_id=1554730486]
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+size_flags_horizontal = 0
+focus_mode = 0
+theme_override_font_sizes/font_size = 20
+text = "?"
 
 [node name="SettingsButton" type="Button" parent="TopBar" unique_id=1554730487]
 custom_minimum_size = Vector2(40, 40)
@@ -77,6 +86,7 @@ theme_type_variation = &"DailyCard"
 
 [node name="DailyVBox" type="VBoxContainer" parent="CenterContainer/Panel/DailyCard" unique_id=815885034]
 layout_mode = 2
+theme_override_constants/separation = 6
 alignment = 1
 
 [node name="DailyLabel" type="Label" parent="CenterContainer/Panel/DailyCard/DailyVBox" unique_id=381426665]
@@ -91,7 +101,7 @@ vertical_alignment = 1
 layout_mode = 2
 theme_type_variation = &"InverseLabel"
 theme_override_font_sizes/font_size = 12
-text = "4-day streak"
+text = "Same puzzle for everyone"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -132,6 +142,7 @@ layout_mode = 2
 
 [node name="SettingsVBox" type="VBoxContainer" parent="CenterContainer/Panel/SettingsCard" unique_id=815885041]
 layout_mode = 2
+theme_override_constants/separation = 8
 
 [node name="BoardTypeButtons" type="HBoxContainer" parent="CenterContainer/Panel/SettingsCard/SettingsVBox" unique_id=957667200]
 custom_minimum_size = Vector2(0, 48)
@@ -235,6 +246,21 @@ text = "PLAY"
 [node name="Spacer5" type="Control" parent="CenterContainer/Panel" unique_id=2101306350]
 custom_minimum_size = Vector2(0, 10)
 layout_mode = 2
+
+[node name="ThemeButton" type="Button" parent="." unique_id=2101306351]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -105.0
+offset_top = -60.0
+offset_right = 105.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 0
+focus_mode = 0
 
 [node name="VersionLabel" type="Label" parent="." unique_id=1400920569]
 layout_mode = 1

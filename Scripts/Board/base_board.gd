@@ -46,11 +46,11 @@ const SAFE_ZONE_DISTANCE: int = 1
 
 @export_group("Reveal Animation")
 ## Delay (seconds) between each expanding ring during a reveal wave.
-@export_range(0.0, 0.2, 0.005) var reveal_wave_delay: float = 0.04
+@export_range(0.0, 0.3, 0.005) var reveal_wave_delay: float = 0.075
 ## Maximum total duration (seconds) of a safe-cell or chord reveal wave.
-@export_range(0.0, 5.0, 0.05) var max_reveal_duration: float = 0.8
+@export_range(0.0, 5.0, 0.05) var max_reveal_duration: float = 1.4
 ## Maximum total duration (seconds) of the game-over mine reveal wave.
-@export_range(0.0, 5.0, 0.05) var max_mine_reveal_duration: float = 1.2
+@export_range(0.0, 5.0, 0.05) var max_mine_reveal_duration: float = 1.8
 
 @onready var _board_node: Node2D = $Container
 
@@ -122,6 +122,24 @@ var _build_total: int = 0
 func _ready() -> void:
 	_measure_cell_size()
 	_warm_pools()
+	GlobalState.theme_changed.connect(_on_theme_changed)
+
+
+func _exit_tree() -> void:
+	if GlobalState.theme_changed.is_connected(_on_theme_changed):
+		GlobalState.theme_changed.disconnect(_on_theme_changed)
+
+
+func _on_theme_changed() -> void:
+	if board_state.is_empty():
+		return
+	for row: int in rows:
+		var board_row: Array = board_state[row]
+		for col: int in cols:
+			var cell: CellBase = board_row[col]
+			if is_instance_valid(cell):
+				cell.refresh_theme()
+				_sync_display_to_copies(cell)
 
 
 ## Pre-creates a pool of reusable interactive cells for each cell variant.
@@ -686,6 +704,7 @@ func _handle_defuse(_cell: CellBase, is_defused: bool) -> void:
 	else:
 		_defused_count -= 1
 	_sync_display_to_copies(_cell)
+	Settings.vibrate(15)
 	on_defuse_changed.emit(_defused_count)
 
 
@@ -854,6 +873,7 @@ func _chord_reveal(cell: CellBase) -> void:
 			seeds.append(neighbor)
 	if defused != cell.nearby or seeds.is_empty():
 		return
+	Settings.vibrate(20)
 
 	var visited: Dictionary = {}
 	for s: CellBase in seeds:

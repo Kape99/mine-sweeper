@@ -40,6 +40,9 @@ var color_schemes: Dictionary = {
 	# Newer theme matching the mobile-menu mockup.
 	"modern": preload("res://Asset/ColorSchemes/modern_scheme.tres"),
 	"modern_light": preload("res://Asset/ColorSchemes/modern_light.tres"),
+	"midnight": preload("res://Asset/ColorSchemes/midnight_scheme.tres"),
+	"forest": preload("res://Asset/ColorSchemes/forest_scheme.tres"),
+	"warm_paper": preload("res://Asset/ColorSchemes/warm_paper_scheme.tres"),
 }
 
 ## Emitted after [member selected_scheme] changes, so UI can recolor itself.

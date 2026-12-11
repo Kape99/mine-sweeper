@@ -33,9 +33,15 @@ var _timer_running: bool = false
 
 ## Timer value frozen at [method stop_timer] (seconds).
 var _elapsed_seconds: int = 0
+var _last_displayed_second: int = -1
 
 
 func _ready() -> void:
+	_apply_theme()
+	GlobalState.theme_changed.connect(_apply_theme)
+
+
+func _apply_theme() -> void:
 	for label: Label in [_score_tracker, _timer_label]:
 		label.add_theme_color_override("font_color", GlobalState.scheme.hud_text)
 	$ColorRect/ScoreBox/MineIcon.modulate = GlobalState.scheme.hud_text
@@ -57,6 +63,7 @@ func start_timer() -> void:
 func resume_timer(start_msec: int) -> void:
 	_timer_start_msec = start_msec
 	_elapsed_seconds = 0
+	_last_displayed_second = -1
 	_timer_running = true
 	_update_timer()
 
@@ -85,7 +92,11 @@ static func format_time(total_seconds: int) -> String:
 
 
 func _update_timer() -> void:
-	_timer_label.text = format_time(elapsed_seconds())
+	var sec: int = elapsed_seconds()
+	if sec == _last_displayed_second:
+		return
+	_last_displayed_second = sec
+	_timer_label.text = format_time(sec)
 
 
 func _update_score() -> void:

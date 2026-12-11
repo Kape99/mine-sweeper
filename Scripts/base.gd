@@ -165,7 +165,10 @@ func _take_board(board_idx: int, cols: int, rows: int, board_wrap: bool) -> Base
 
 func _game_finished(is_win: bool, _time: float) -> void:
 	_board_gui.stop_timer()
-	_final_screen.game_finished(is_win, _board_gui.elapsed_seconds(), _board.mines, _board.count_defused_mines(), _is_daily, _daily_date)
+	var elapsed: int = _board_gui.elapsed_seconds()
+	Settings.record_game_result(is_win, elapsed, GlobalState.get_difficulty(), _is_daily, _daily_date)
+	Settings.vibrate(40 if is_win else 80)
+	_final_screen.game_finished(is_win, elapsed, _board.mines, _board.count_defused_mines(), _is_daily, _daily_date)
 	_board_gui.visible = false
 	_final_screen.visible = true
 
@@ -184,11 +187,11 @@ func _load_game(board: int, cols: int, rows: int, mine_perc: float, board_wrap: 
 	_board = _take_board(board, cols, rows, board_wrap)
 	var mine_count: int =  maxi(1, roundi(rows * cols * mine_perc))
 
-	# Games start in defuse mode. The first tap always opens a cell (see
-	# BaseBoard._on_cell_pressed), so the game can start even though the HUD
-	# with the defuse button stays hidden until then.
-	GlobalState.is_defusing = true
-	_defuse_button.button_pressed = true
+	# Games start in the player's configured default mode (Flag-first by default).
+	# The first tap always opens a cell (see BaseBoard._on_cell_pressed), so the
+	# game can start even though the HUD with the defuse button stays hidden until then.
+	GlobalState.is_defusing = Settings.default_flag_mode
+	_defuse_button.button_pressed = Settings.default_flag_mode
 	# Connect before start_game: a seeded game auto-starts (opens the
 	# center cell) from inside it, and on_game_started must not be missed.
 	_board.on_game_started.connect(_game_started)
@@ -281,6 +284,13 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _handle_back_button() -> void:
+	var screens: Control = get_node_or_null("%ScreensContainer")
+	if screens:
+		for i: int in range(screens.get_child_count() - 1, -1, -1):
+			var child: Node = screens.get_child(i)
+			if child is HowToPlay or child is LeaderboardScreen or child is AccountScreen or child is ThemePicker:
+				child.queue_free()
+				return
 	var sm: ScreenManager = $ScreenManager
 	var current: Control = sm.get_current_screen()
 	if current is SettingsMenu:

@@ -5,6 +5,8 @@ extends Control
 ## the main menu. Reads Talo's "daily" leaderboard filtered by UTC date
 ## ("date" prop); the layout lives in Scenes/Menu/LeaderboardScreen.tscn.
 
+signal play_day_requested(date: String)
+
 const TALO_LEADERBOARD: String = "daily"
 const ENTRY_SCENE: PackedScene = preload("res://Scenes/Menu/entry.tscn")
 const SECONDS_PER_DAY: int = 86400
@@ -13,6 +15,7 @@ const WEEKDAY_NAMES: PackedStringArray = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fr
 
 @onready var _status: Label = %Status
 @onready var _retry: Button = %RetryButton
+@onready var _play_day: Button = %PlayDayButton
 @onready var _back: Button = %BackButton
 @onready var _list: VBoxContainer = %List
 @onready var _prev_day: Button = %PrevDayButton
@@ -30,11 +33,14 @@ var _selected_date: String = ""
 func _ready() -> void:
 	_back.pressed.connect(_close)
 	_retry.pressed.connect(_load)
+	_play_day.pressed.connect(_on_play_day)
 	_prev_day.pressed.connect(_on_prev_day)
 	_next_day.pressed.connect(_on_next_day)
 	$Background.gui_input.connect(_on_background_gui_input)
 	_selected_date = _today_utc()
 	_update_date_header()
+	$CenterContainer/Panel.modulate.a = 0.0
+	create_tween().tween_property($CenterContainer/Panel, "modulate:a", 1.0, 0.16)
 	if auto_load:
 		call_deferred("_load")
 
@@ -71,6 +77,11 @@ func _on_prev_day() -> void:
 
 func _on_next_day() -> void:
 	select_date(_shift_date(_selected_date, 1))
+
+
+func _on_play_day() -> void:
+	play_day_requested.emit(_selected_date)
+	_close()
 
 
 func _update_date_header() -> void:

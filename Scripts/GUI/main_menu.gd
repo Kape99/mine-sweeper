@@ -23,6 +23,7 @@ const DAILY_MAX_MINES: float = 0.20
 
 @onready var _background: ColorRect = $Background
 @onready var _title_label: Label = $TopBar/TitleLabel
+@onready var _help_button: Button = $TopBar/HelpButton
 @onready var _settings_button: Button = $TopBar/SettingsButton
 @onready var _account_button: Button = $TopBar/AccountButton
 @onready var _daily_label: Label = $CenterContainer/Panel/DailyCard/DailyVBox/DailyLabel
@@ -47,6 +48,7 @@ const DAILY_MAX_MINES: float = 0.20
 ]
 @onready var _difficulty_summary: Label = $CenterContainer/Panel/SettingsCard/SettingsVBox/DifficultySummary
 @onready var _start_button: Button = $CenterContainer/Panel/SettingsCard/SettingsVBox/EdgesPlayRow/StartButton
+@onready var _theme_button: Button = $ThemeButton
 
 
 
@@ -55,6 +57,9 @@ func _ready() -> void:
 	if Engine.is_editor_hint():
 		return
 	GlobalState.theme_changed.connect(_apply_theme_colors)
+	Settings.setting_changed.connect(_on_setting_changed)
+	Talo.players.identified.connect(func(_alias: TaloPlayerAlias) -> void: _update_account_button())
+	visibility_changed.connect(_on_visibility_changed)
 	_sync_from_global_state()
 	_update_account_button()
 	_connect_signals()
@@ -66,13 +71,16 @@ func _apply_theme_colors() -> void:
 	_background.color = GlobalState.scheme.background
 	_sync_selection_buttons()
 	_update_difficulty_summary()
+	_refresh_theme_button()
 
 
 func _connect_signals() -> void:
 	_start_button.pressed.connect(_on_start)
+	_theme_button.pressed.connect(_on_theme_button_pressed)
 	_daily_button.pressed.connect(_on_daily)
 	_leaderboard_button.pressed.connect(_on_leaderboard)
 	_settings_button.pressed.connect(_on_settings)
+	_help_button.pressed.connect(_on_help)
 	_account_button.pressed.connect(_on_account)
 	_https.request_completed.connect(_on_request_completed)
 	for i: int in _board_type_buttons.size():
@@ -86,6 +94,7 @@ func _connect_signals() -> void:
 func _sync_from_global_state() -> void:
 	_sync_selection_buttons()
 	_update_difficulty_summary()
+	_update_streak_badge()
 
 
 func _sync_selection_buttons() -> void:
@@ -175,7 +184,21 @@ func _set_chip_active(chip: Button, active: bool) -> void:
 
 func _update_difficulty_summary() -> void:
 	var mines: int = max(1, int(round(GlobalState.board_cols * GlobalState.board_rows * GlobalState.bomb_percentage)))
-	_difficulty_summary.text = "%d×%d · %d mines" % [GlobalState.board_cols, GlobalState.board_rows, mines]
+	var summary: String = "%d×%d · %d mines" % [GlobalState.board_cols, GlobalState.board_rows, mines]
+	var diff: String = GlobalState.get_difficulty()
+	var best: int = Settings.best_times.get(diff, -1)
+	if best >= 0:
+		summary += " · Best %s" % BoardGUI.format_time(best)
+	_difficulty_summary.text = summary
+
+
+func _update_streak_badge() -> void:
+	if Settings.daily_streak > 0:
+		_streak_badge.text = "🔥 %d-day streak" % Settings.daily_streak
+	elif Settings.games_won > 0:
+		_streak_badge.text = "%d wins · %d%% win rate" % [Settings.games_won, roundi(100.0 * Settings.games_won / maxi(1, Settings.games_played))]
+	else:
+		_streak_badge.text = "Same puzzle for everyone"
 
 
 func _chip_stylebox(color: Color) -> StyleBoxFlat:
@@ -269,11 +292,21 @@ static func _daily_rng_for_date(date: String) -> RandomNumberGenerator:
 func _on_leaderboard() -> void:
 	var container := get_tree().root.find_child("ScreensContainer", true, false) as Control
 	if container:
-		container.add_child(load("res://Scenes/Menu/LeaderboardScreen.tscn").instantiate())
+		var lb: LeaderboardScreen = load("res://Scenes/Menu/LeaderboardScreen.tscn").instantiate()
+		lb.play_day_requested.connect(_start_daily)
+		container.add_child(lb)
 
 
-func _process(_delta: float) -> void:
-	_update_account_button()
+func _on_setting_changed(key: String, _value: Variant) -> void:
+	if key == "menu_state":
+		_sync_from_global_state()
+
+
+func _on_visibility_changed() -> void:
+	if visible:
+		_update_streak_badge()
+		_update_difficulty_summary()
+		_update_account_button()
 
 
 func _update_account_button() -> void:
@@ -287,8 +320,66 @@ func _update_account_button() -> void:
 func _on_account() -> void:
 	var container := get_tree().root.find_child("ScreensContainer", true, false) as Control
 	if container:
-		container.add_child(load("res://Scenes/Menu/AccountScreen.tscn").instantiate())
+		var acct: AccountScreen = load("res://Scenes/Menu/AccountScreen.tscn").instantiate()
+		acct.tree_exited.connect(_update_account_button)
+		container.add_child(acct)
 
 
 func _on_settings() -> void:
 	settings_requested.emit()
+
+
+func _on_help() -> void:
+	var container := get_tree().root.find_child("ScreensContainer", true, false) as Control
+	if container:
+		container.add_child(load("res://Scenes/Menu/HowToPlay.tscn").instantiate())
+
+
+func _on_theme_button_pressed() -> void:
+	var container := get_tree().root.find_child("ScreensContainer", true, false) as Control
+	if container:
+		container.add_child(ThemePicker.new())
+
+
+func _refresh_theme_button() -> void:
+	if not is_instance_valid(_theme_button):
+		return
+	for child: Node in _theme_button.get_children():
+		child.queue_free()
+
+	var style: StyleBoxFlat = StyleBoxFlat.new()
+	style.bg_color = Color(0.988, 0.992, 1.0, 1)
+	style.set_corner_radius_all(22)
+	style.set_border_width_all(1)
+	style.border_color = Color(0.84, 0.88, 0.94, 1)
+	style.shadow_color = Color(0.08, 0.12, 0.2, 0.1)
+	style.shadow_size = 8
+	style.shadow_offset = Vector2(0, 3)
+	var hover: StyleBoxFlat = style.duplicate()
+	hover.bg_color = Color(0.94, 0.96, 0.99, 1)
+	_theme_button.add_theme_stylebox_override("normal", style)
+	_theme_button.add_theme_stylebox_override("hover", hover)
+	_theme_button.add_theme_stylebox_override("pressed", hover)
+	_theme_button.add_theme_stylebox_override("focus", style)
+
+	var pad: MarginContainer = MarginContainer.new()
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pad.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pad.add_theme_constant_override("margin_left", 14)
+	pad.add_theme_constant_override("margin_right", 14)
+	_theme_button.add_child(pad)
+
+	var row: HBoxContainer = HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 10)
+	pad.add_child(row)
+
+	row.add_child(ThemePicker.make_dots_row(ThemePicker.preview_colors(GlobalState.scheme), 13))
+
+	var lbl: Label = Label.new()
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lbl.text = ThemePicker.label_for_key(GlobalState.selected_scheme)
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl.add_theme_font_size_override("font_size", 14)
+	row.add_child(lbl)

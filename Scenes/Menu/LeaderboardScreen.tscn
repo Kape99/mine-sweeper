@@ -115,6 +115,13 @@ custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 text = "Retry"
 
+[node name="PlayDayButton" type="Button" parent="CenterContainer/Panel/Margin/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_type_variation = &"PlayButton"
+text = "Play This Day"
+
 [node name="BackButton" type="Button" parent="CenterContainer/Panel/Margin/VBox"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 48)

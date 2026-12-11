@@ -37,4 +37,29 @@ func run() -> void:
 		var text_color: Color = selected_btn.get_theme_color(color_name)
 		assert_true(text_color.get_luminance() > 0.8, "selected board %s is light" % color_name)
 
+	# Changing board dimensions via Settings.save_menu_state() refreshes MainMenu summary.
+	var prev_cols: int = GlobalState.board_cols
+	var prev_rows: int = GlobalState.board_rows
+	GlobalState.board_cols = 20
+	GlobalState.board_rows = 20
+	Settings.save_menu_state()
+	assert_true(menu._difficulty_summary.text.begins_with("20×20"), "MainMenu difficulty summary updates on Settings.save_menu_state()")
+	GlobalState.board_cols = prev_cols
+	GlobalState.board_rows = prev_rows
+	Settings.save_menu_state()
+
+	# Theme picker button opens ThemePicker popup and switches theme.
+	assert_eq(ThemePicker.preview_colors(GlobalState.scheme).size(), 4, "Theme preview has 4 color dots")
+	var screens := Control.new()
+	screens.name = "ScreensContainer"
+	add_child(screens)
+	menu._on_theme_button_pressed()
+	assert_eq(screens.get_child_count(), 1, "ThemeButton opens one ThemePicker popup")
+	assert_true(screens.get_child(0) is ThemePicker, "Popup is ThemePicker")
+	var picker: ThemePicker = screens.get_child(0)
+	picker._on_theme_chosen("forest")
+	assert_eq(GlobalState.selected_scheme, "forest", "Choosing a theme in ThemePicker updates GlobalState")
+	Settings.selected_scheme = "modern"
+	screens.free()
+
 	menu.queue_free()
